@@ -81,6 +81,7 @@
 <h2 class="section-title">پایش زنده ۱۰ ثانیه‌ای و کندل‌های ۵/۱۵ دقیقه‌ای</h2>
 <section class="card table-wrap">
 <div class="muted" id="watchStatus">در انتظار اولین snapshot زنده…</div>
+<button id="watchExport" type="button" style="margin:10px 0;padding:9px 14px;border:0;border-radius:9px;background:#d7ad59;color:#172131;font-weight:bold;font:inherit">خروجی CSV تاریخچه رصد</button>
 <table class="watch" style="min-width:900px"><thead><tr><th>گروه</th><th>نماد</th><th>۵ دقیقه: تغییر</th><th>۵ دقیقه: دامنه قیمت</th><th>۵ دقیقه: حجم</th><th>۱۵ دقیقه: تغییر</th><th>۱۵ دقیقه: دامنه قیمت</th><th>۱۵ دقیقه: حجم</th><th>فاصله خرید/فروش</th><th>توازن سفارشات</th></tr></thead><tbody id="watchRows"><tr><td colspan="10" class="empty">در حال جمع‌آوری داده واقعی؛ برای تکمیل بازه‌ها داشبورد باید باز بماند.</td></tr></tbody></table>
 <div class="source" id="watchUpdated">منبع: TSETMC · نمونه‌برداری هر ۱۰ ثانیه در زمان بازبودن این صفحه</div>
 </section>
@@ -158,6 +159,20 @@ function renderWatch(d){
  $('#watchStatus').textContent='اتصال زنده برقرار · نمونه جدید هر ۱۰ ثانیه · بازه کامل ۵ دقیقه‌ای: '+ready5+'/'+(d.funds||[]).length+' · بازه کامل ۱۵ دقیقه‌ای: '+ready15+'/'+(d.funds||[]).length;
  $('#watchUpdated').textContent='آخرین snapshot: '+new Date(now).toLocaleTimeString('fa-IR')+' · داده‌های ۵/۱۵ دقیقه‌ای فقط از زمان بازبودن داشبورد جمع‌آوری می‌شوند.';
 }
+$('#watchExport').addEventListener('click',()=>{
+ const store=readWatchStore(),funds=Array.isArray(latestWatchData?.funds)?latestWatchData.funds:[];
+ const meta={};funds.forEach(x=>{const k=x.symbol.replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\\s‌_-]/g,'');meta[k]={symbol:x.symbol,assetClass:x.assetClass||''}});
+ const rows=[['زمان','گروه دارایی','نماد','قیمت آخرین معامله (تومان)','حجم تجمعی','فاصله خرید/فروش (%)','توازن سفارشات (%)']];
+ Object.keys(store).forEach(k=>(Array.isArray(store[k])?store[k]:[]).forEach(p=>{
+  const m=meta[k]||{symbol:k,assetClass:''};
+  rows.push([new Date(p[0]).toISOString(),m.assetClass,m.symbol,p[1]??'',p[2]??'',p[3]??'',p[4]??'']);
+ }));
+ if(rows.length===1){$('#watchStatus').textContent='هنوز داده‌ای برای خروجی گرفتن جمع نشده است.';return;}
+ const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const csv='\\uFEFF'+rows.map(row=>row.map(cell).join(',')).join('\\r\\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='market-watch-history.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+});
 function evaluateCandidates(d){
  const ranks=Array.isArray(latestRankData?.ranking)?latestRankData.ranking:[];
  const funds=Array.isArray(d?.funds)?d.funds:[];
