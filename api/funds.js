@@ -6,10 +6,14 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 
 // Curated symbol universe; normalized matching handles Arabic/Persian ي/ی and ك/ک and spaces.
 const GOLD_SYMBOLS = [
-  'عیار','طلا','کهربا','مثقال','گنج','گوهر','زروان','تابش','رزترنج','زر',
-  'درخشان','آتش','آلتون','ناب','ریتون','زمرد','جام','جامطلا','زرفام','نفیس',
-  'امرالد','گلدا','لیان','زرگر','قیراط','گلدیس','میراث','رزگلد','دفینه',
-  'رز','نگینفارس','قلک','گلد','همیان'
+  'عیار','رزترنج','تابش','طلا','کهربا','مثقال','ریتون','جواهر','گنج','گوهر',
+  'آتش','زرگر','زر','نفیس','زرفام','امرالد','گلدا','جامطلا','لیان','درخشان',
+  'آلتون','زروان','ناب','زمرد','رزگلد','مهرگلد','قیراط','همیان','میراث',
+  'درنا','گلدیس','نگینفارس','دفینه','قلکگلد','زریران'
+];
+const SILVER_SYMBOLS = [
+  'نقران','نقرابی','سیمین','سیلور','نقرین','نقرسا','یاس','نقراط','نقرفام',
+  'پلاتا','سیگلو','سیلوا','نقرآمد','آرژان','نقراتی','نقرا','سیان'
 ];
 function norm(s) {
   return String(s || '').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s‌_-]/g,'').trim();
@@ -74,12 +78,18 @@ export default async function handler(req,res) {
     const payload = await response.json();
     const rows = payload && (payload.marketwatch || payload.marketWatch || payload.data);
     if (!Array.isArray(rows)) throw new Error('ساختار فید بازار قابل شناسایی نیست');
-    const wanted = new Set(GOLD_SYMBOLS.map(norm));
-    const funds = rows.filter(x=>wanted.has(norm(x.lva))).map(shape);
+    const goldWanted = new Set(GOLD_SYMBOLS.map(norm));
+    const silverWanted = new Set(SILVER_SYMBOLS.map(norm));
+    const funds = rows.filter(x=>goldWanted.has(norm(x.lva)) || silverWanted.has(norm(x.lva))).map(row=>{
+      const item=shape(row);
+      item.assetClass=silverWanted.has(norm(row.lva))?'نقره':'طلا';
+      return item;
+    });
     return res.status(200).json({
       ok:true, source:'TSETMC', sourceUrl:FEED_URL, observedAt:new Date().toISOString(),
-      count:funds.length, universeSize:GOLD_SYMBOLS.length, funds,
-      note:'قیمت‌ها و NAV از فید بازار به ریال دریافت و به تومان تبدیل شده‌اند. زمان انتشار NAV در این فید در دسترس نیست؛ بنابراین حباب محاسبه نمی‌شود. نمادهای غایب از فید ممکن است متوقف، خارج از فید یا نیازمند به‌روزرسانی فهرست باشند.'
+      count:funds.length, universeSize:GOLD_SYMBOLS.length+SILVER_SYMBOLS.length,
+      goldUniverseSize:GOLD_SYMBOLS.length, silverUniverseSize:SILVER_SYMBOLS.length, funds,
+      note:'قیمت‌ها و NAV از فید بازار به ریال دریافت و به تومان تبدیل شده‌اند. زمان انتشار NAV در این فید در دسترس نیست؛ بنابراین حباب محاسبه نمی‌شود. فهرست مرجع شامل 35 صندوق طلا و 17 صندوق نقره است؛ نمادهای غایب از فید ممکن است متوقف، خارج از فید یا نیازمند به‌روزرسانی فهرست باشند.'
     });
   } catch(error) {
     return res.status(502).json({
