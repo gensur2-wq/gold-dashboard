@@ -25,6 +25,23 @@
 <article class="card"><div class="label">سکه امامی</div><div class="value" id="coin">—</div><div class="unit">تومان</div><div class="change neutral" id="coinChange">—</div></article>
 </section>
 <div class="source" id="source">منبع داده: —</div>
+<h2 class="section-title">بازار طلای فیزیکی | طلای گرمی، آب‌شده و سکه</h2>
+<section class="card table-wrap">
+<div class="muted">نرخ‌های مرجع بازار از TGJU؛ واحد قیمت تومان است. این نرخ‌ها مظنه/شاخص‌اند و الزاماً قیمت اجرایی خرید یا فروش طلافروش نیستند.</div>
+<table class="watch" style="min-width:650px"><thead><tr><th>دارایی فیزیکی</th><th>واحد</th><th>قیمت مرجع</th><th>تغییر روزانه</th><th>بیشترین</th><th>کمترین</th></tr></thead><tbody id="physicalRows"><tr><td colspan="6" class="empty">در انتظار نرخ مرجع بازار فیزیکی…</td></tr></tbody></table>
+<div class="source" id="physicalUpdated">زمان دریافت: —</div>
+<h3 style="font-size:14px;margin:18px 0 8px">محاسبه معامله آزمایشی طلای فیزیکی</h3>
+<div class="muted">برای محاسبه واقع‌بینانه، قیمت فروشنده به شما و قیمت خرید مجدد همان فروشنده را دستی وارد کنید. نرخ مرجع بالا به‌تنهایی برای صدور سیگنال کافی نیست.</div>
+<div class="risk-grid" style="margin-top:10px">
+<div class="field"><label for="physicalQty">وزن (گرم) / تعداد سکه</label><input id="physicalQty" type="number" min="0" step="0.001" value="1"></div>
+<div class="field"><label for="physicalAsk">قیمت خرید شما (تومان/واحد)</label><input id="physicalAsk" type="number" min="0" step="1" placeholder="نرخ فروش فروشنده"></div>
+<div class="field"><label for="physicalBid">قیمت فروش شما (تومان/واحد)</label><input id="physicalBid" type="number" min="0" step="1" placeholder="نرخ خرید مجدد فروشنده"></div>
+<div class="field"><label for="physicalCost">هزینه هر سمت (%)</label><input id="physicalCost" type="number" min="0" step=".01" value="0"></div>
+</div>
+<button id="physicalCalc" type="button" style="margin-top:12px;padding:10px 16px;border:0;border-radius:10px;background:#d7ad59;color:#172131;font-weight:bold;font:inherit">محاسبه سود و نقطه سربه‌سر</button>
+<div class="calc" id="physicalResult"><div><small>مبلغ خرید</small><b>—</b></div><div><small>مبلغ فروش خالص</small><b>—</b></div><div><small>سود/زیان خالص</small><b>—</b></div></div>
+<div class="source">توجه: برای طلای زینتی، اجرت ساخت، سود فروشنده و مالیات باید جداگانه به قیمت خرید اضافه و هنگام فروش مجدد مطابق فاکتور/عرف کسر شود. فعلاً سیگنال خودکار طلای فیزیکی صادر نمی‌شود؛ تا زمانی که قیمت خرید و فروش دوطرفه از منبع معتبر و قابل معامله، هزینه‌ها و تاریخچه درون‌روزی فراهم نشوند.</div>
+</section>
 <h2 class="section-title">وضعیت سیگنال صندوق‌های طلا و نقره</h2>
 <section class="two">
 <div class="notice"><strong>موتور سیگنال هنوز فعال نیست</strong><p>برای صدور سیگنال خرید، فروش یا صبر باید قیمت و حجم معاملات صندوق‌ها، NAV معتبر و تاریخچه قابل اتکا دریافت شود. تا زمان اتصال و اعتبارسنجی این داده‌ها، هیچ سیگنال ساختگی نمایش داده نمی‌شود.</p></div>
@@ -93,7 +110,9 @@
 <script>
 const $=s=>document.querySelector(s), fa=n=>Number(n).toLocaleString('fa-IR',{maximumFractionDigits:2}), money=n=>n==null?'—':fa(n);
 function renderItem(id,changeId,x){if(!x||x.price==null)return;$(id).textContent=money(x.price);const el=$(changeId);if(x.changePercent!=null&&Number.isFinite(x.changePercent)){el.textContent=(x.changePercent>0?'+':'')+fa(x.changePercent)+'٪';el.className='change '+(x.changePercent>0?'up':x.changePercent<0?'down':'neutral')}else el.textContent='تغییر روزانه در فید موجود نیست'}
-function showData(d){renderItem('#gold','#goldChange',d.gold18);renderItem('#dollar','#dollarChange',d.dollar);renderItem('#coin','#coinChange',d.coinEmami);$('#source').innerHTML='منبع داده: <a href="https://www.tgju.org" target="_blank" rel="noopener">TGJU</a> · واحد قیمت‌ها به تومان تبدیل شده است. زمان مشاهده سرور: '+new Date(d.observedAt).toLocaleTimeString('fa-IR')+' · '+(d.note||'');}
+function showData(d){const x=d.data||d;renderItem('#gold','#goldChange',x.gold18);renderItem('#dollar','#dollarChange',x.dollar);renderItem('#coin','#coinChange',x.coinEmami);renderPhysical(x.physicalGold||[],d.observedAt);$('#source').innerHTML='منبع داده: <a href="https://www.tgju.org" target="_blank" rel="noopener">TGJU</a> · نرخ‌های ریالی به تومان تبدیل شده‌اند. زمان مشاهده سرور: '+new Date(d.observedAt).toLocaleTimeString('fa-IR')+' · '+(d.note||'');}
+function renderPhysical(items,observedAt){const rows=items.map(x=>{const q=x.quote||{},p=q.price,chg=q.changePercent;return '<tr><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.unit)+'</td><td>'+money(p)+'</td><td class="'+(chg>0?'up':chg<0?'down':'neutral')+'">'+(chg==null?'—':(chg>0?'+':'')+fa(chg)+'٪')+'</td><td>'+money(q.high)+'</td><td>'+money(q.low)+'</td></tr>'}).join('');$('#physicalRows').innerHTML=rows||'<tr><td colspan="6" class="empty">نرخ‌های بازار فیزیکی در فید فعلی موجود نیست.</td></tr>';$('#physicalUpdated').textContent='آخرین دریافت سرور: '+(observedAt?new Date(observedAt).toLocaleTimeString('fa-IR'):'—')+' · منبع: TGJU';}
+function calcPhysical(){const qty=Math.max(0,Number($('#physicalQty').value)||0),ask=Math.max(0,Number($('#physicalAsk').value)||0),bid=Math.max(0,Number($('#physicalBid').value)||0),fee=Math.max(0,Number($('#physicalCost').value)||0)/100;const buy=qty*ask*(1+fee),sell=qty*bid*(1-fee),pnl=sell-buy,fmt=x=>money(Math.round(x))+' تومان';const cells=$('#physicalResult').children;cells[0].querySelector('b').textContent=fmt(buy);cells[1].querySelector('b').textContent=fmt(sell);cells[2].querySelector('b').textContent=ask&&bid?fmt(pnl):'قیمت‌ها را وارد کنید';cells[2].querySelector('b').className=pnl>0?'up':pnl<0?'down':'neutral';}
 async function refresh(){try{const r=await fetch('/api/market',{cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'دریافت داده ناموفق بود');showData(d);localStorage.setItem('gold-dashboard-last',JSON.stringify(d));$('#connection').innerHTML='<i class="dot"></i>اتصال برقرار';$('#updated').textContent='آخرین دریافت موفق: '+new Date(d.observedAt).toLocaleTimeString('fa-IR')}catch(e){$('#connection').innerHTML='<i class="dot off"></i>اختلال در منبع';$('#source').textContent='دریافت داده زنده ناموفق بود: '+e.message;const saved=localStorage.getItem('gold-dashboard-last');if(saved){try{const d=JSON.parse(saved);showData(d);$('#source').textContent+=' · مقادیر نمایش‌داده‌شده از آخرین دریافت قبلی‌اند و ممکن است قدیمی باشند.'}catch(_){}}}}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let latestRankData=null;
@@ -224,7 +243,7 @@ function renderPaper(){
  $('#paperSummary').textContent='باز: '+open.length+' · بسته: '+closed.length+' · سود/زیان تحقق‌یافته: '+money(realized)+' تومان · تحقق‌نیافته: '+money(unreal)+' تومان · کارمزد '+fa(pnum('paperFee',.12))+'٪ و لغزش '+fa(pnum('paperSlip',.05))+'٪ هر سمت. داده‌ها محلی‌اند.';
 }
 function updatePaperCandidates(){const el=$('#paperSymbol'),old=el.value,eligible=[...latestCandidates.values()].filter(x=>x.status==='نامزد بررسی');el.innerHTML=eligible.length?eligible.map(x=>'<option value="'+esc(x.r.symbol)+'">'+esc(x.r.symbol)+' · '+esc(x.r.assetClass||'')+'</option>').join(''):'<option value="">فعلاً نامزد واجد شرایط وجود ندارد</option>';if(eligible.some(x=>x.r.symbol===old))el.value=old;}
-$('#paperOpen').addEventListener('click',paperOpen);
+$('#paperOpen').addEventListener('click',paperOpen);\n$('#physicalCalc').addEventListener('click',calcPhysical);
 $('#paperExport').addEventListener('click',()=>{
  const rows=readPaper(),head=['نماد','گروه','تعداد','زمان ورود','ورود مؤثر','حد ضرر','زمان خروج','خروج مؤثر','کارمزد هر سمت','لغزش هر سمت','وضعیت','سود/زیان خالص'];
  const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
