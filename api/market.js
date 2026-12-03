@@ -58,7 +58,16 @@ export default async function handler(req, res) {
             'X-Client-Url': 'https://gold-dashboard-lemon.vercel.app/'
           }
         });
-        if (!mr.ok) throw new Error('Talasanj HTTP ' + mr.status);
+        if (!mr.ok) {
+          const errorText = await mr.text();
+          let detail = '';
+          try {
+            const parsed = JSON.parse(errorText);
+            const e = parsed && parsed.error;
+            detail = e ? [e.code, e.message_fa || e.message].filter(Boolean).join(': ') : (parsed.message || '');
+          } catch (_) { detail = errorText.slice(0, 240); }
+          throw new Error('Talasanj HTTP ' + mr.status + (detail ? ' — ' + detail : ''));
+        }
         const mp = await mr.json();
         const q = mp && mp.prices && mp.prices.mazaneh;
         if (!q || !(Number(q.price) > 0)) throw new Error('مظنه آب‌شده در پاسخ طلاسنج موجود نیست');
@@ -95,7 +104,7 @@ export default async function handler(req, res) {
       unit: 'toman',
       observedAt: new Date().toISOString(),
       sourceTimestamp: null,
-      note: meltedQuote ? 'مظنه آب‌شده از طلاسنج و بر حسب تومان/مثقال است؛ این نرخ مرجع بازار است، نه پیشنهاد خرید یا بازخرید فروشنده شما. سایر شاخص‌ها از TGJU هستند.' : 'فید عمومی TGJU فعال است. برای دریافت مظنه مستقیم آب‌شده، کلید API در متغیر محیطی TALASANJ_KEY در Vercel لازم است.',
+      note: meltedQuote ? 'مظنه آب‌شده از طلاسنج و بر حسب تومان/مثقال است؛ این نرخ مرجع بازار است، نه پیشنهاد خرید یا بازخرید فروشنده شما. سایر شاخص‌ها از TGJU هستند.' : (!process.env.TALASANJ_KEY ? 'فید عمومی TGJU فعال است. برای دریافت مظنه مستقیم آب‌شده، کلید API در متغیر محیطی TALASANJ_KEY در Vercel لازم است.' : 'فید TGJU فعال است؛ دریافت مظنه طلاسنج ناموفق بود. جزئیات خطا در meltedSource آمده است.') ,
       meltedSource,
       meltedUpdatedAt,
       data
