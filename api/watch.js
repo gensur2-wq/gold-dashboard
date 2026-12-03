@@ -1,4 +1,4 @@
-// 10-second live snapshots for the three selected gold ETFs.
+// 10-second live snapshots for the configured gold and silver ETF universe.
 // 5m/15m candles are built in the browser from these real snapshots while the dashboard is open.
 const FEED_URL='https://cdn.tsetmc.com/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup=&showTraded=false&withBestLimits=true&hEven=0&RefID=0';
 const UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
@@ -22,7 +22,7 @@ function shape(x){
  const bidDepth=levels.reduce((s,z)=>s+(n(z.qmd)||0),0),askDepth=levels.reduce((s,z)=>s+(n(z.qmo)||0),0),depth=bidDepth+askDepth;
  const bp=toman(bid?.pmd),ap=toman(ask?.pmo);
  const spread=bp!=null&&ap!=null&&ap>=bp?((ap-bp)/((ap+bp)/2))*100:null;
- return {symbol:x.lva||'',assetClass:SILVER_TARGETS.has(norm(x.lva))?'نقره':'طلا',insCode:String(x.insCode||''),priceToman:toman(x.pdv)||toman(x.pcl),cumulativeVolume:n(x.qtj),valueToman:n(x.qtc)==null?null:Number((Number(x.qtc)/10).toFixed(0)),bestBidToman:bp,bestAskToman:ap,bidVolume:bid?n(bid.qmd):null,askVolume:ask?n(ask.qmo):null,spreadPercent:spread==null?null:Number(spread.toFixed(4)),bidDepth,askDepth,orderImbalance:depth?Number(((bidDepth-askDepth)/depth*100).toFixed(1)):null,lastTradeTime:x.hEven==null?null:String(x.hEven).padStart(6,'0')};
+ return {symbol:x.lva||'',assetClass:SILVER_TARGETS.has(norm(x.lva))?'نقره':'طلا',insCode:String(x.insCode||''),priceToman:toman(x.pdv),priceSource:x.pdv!=null?'last-trade':null,cumulativeVolume:(Number.isFinite(Number(x.qtj))&&Number(x.qtj)>=0?Number(x.qtj):null),valueToman:n(x.qtc)==null?null:Number((Number(x.qtc)/10).toFixed(0)),bestBidToman:bp,bestAskToman:ap,bidVolume:bid?n(bid.qmd):null,askVolume:ask?n(ask.qmo):null,spreadPercent:spread==null?null:Number(spread.toFixed(4)),bidDepth,askDepth,orderImbalance:depth?Number(((bidDepth-askDepth)/depth*100).toFixed(1)):null,lastTradeTime:x.hEven==null?null:String(x.hEven).padStart(6,'0')};
 }
 export default async function handler(req,res){
  res.setHeader('Content-Type','application/json; charset=utf-8');
