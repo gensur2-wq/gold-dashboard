@@ -74,6 +74,7 @@
 <div class="field"><label for="paperFee">کارمزد هر سمت (%)</label><input id="paperFee" type="number" min="0" step=".01" value=".12"></div>
 <div class="field"><label for="paperSlip">لغزش فرضی هر سمت (%)</label><input id="paperSlip" type="number" min="0" step=".01" value=".05"></div></div>
 <button id="paperOpen" type="button" style="margin-top:12px;padding:11px 18px;border:0;border-radius:10px;background:#d7ad59;color:#172131;font-weight:bold;font:inherit">ثبت ورود آزمایشی</button>
+<button id="paperExport" type="button" style="margin:12px 8px 0 0;padding:11px 18px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--text);font:inherit">خروجی CSV معاملات</button>
 <div class="muted" id="paperStatus" style="margin-top:10px">فقط نماد واجد همه شروط و با حد ضرر دستی معتبر قابل ثبت است.</div>
 <div class="table-wrap" style="margin-top:14px"><table class="watch" style="min-width:850px"><thead><tr><th>زمان</th><th>نماد</th><th>تعداد</th><th>ورود مؤثر</th><th>حد ضرر</th><th>خروج مؤثر</th><th>سود/زیان خالص</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="paperRows"><tr><td colspan="9" class="empty">هنوز معامله‌ای ثبت نشده است.</td></tr></tbody></table></div>
 <div class="source" id="paperSummary">کارمزد مفروض ۰٫۱۲٪ و لغزش مفروض ۰٫۰۵٪ در هر سمت؛ قابل تغییر. ذخیره‌سازی فقط در همین مرورگر است.</div></section><h2 class="section-title">مدیریت سرمایه و ریسک</h2>
@@ -224,6 +225,13 @@ function renderPaper(){
 }
 function updatePaperCandidates(){const el=$('#paperSymbol'),old=el.value,eligible=[...latestCandidates.values()].filter(x=>x.status==='نامزد بررسی');el.innerHTML=eligible.length?eligible.map(x=>'<option value="'+esc(x.r.symbol)+'">'+esc(x.r.symbol)+' · '+esc(x.r.assetClass||'')+'</option>').join(''):'<option value="">فعلاً نامزد واجد شرایط وجود ندارد</option>';if(eligible.some(x=>x.r.symbol===old))el.value=old;}
 $('#paperOpen').addEventListener('click',paperOpen);
+$('#paperExport').addEventListener('click',()=>{
+ const rows=readPaper(),head=['نماد','گروه','تعداد','زمان ورود','ورود مؤثر','حد ضرر','زمان خروج','خروج مؤثر','کارمزد هر سمت','لغزش هر سمت','وضعیت','سود/زیان خالص'];
+ const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const data=[head,...rows.map(t=>[t.symbol,t.assetClass,t.qty,new Date(t.openedAt).toISOString(),t.entryEffective,t.stop,t.closedAt?new Date(t.closedAt).toISOString():'',t.exitEffective??'',t.feeRate,t.slipRate,t.status,t.netPnl??''])].map(row=>row.map(cell).join(',')).join('\\r\\n');
+ const blob=new Blob(['\\uFEFF',data],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='gold-paper-trades.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+});
 $('#paperRows').addEventListener('click',e=>{const b=e.target.closest('[data-paper-close]');if(b)paperClose(b.dataset.paperClose)});
 ['paperFee','paperSlip','capital','risk','daily','exposure'].forEach(id=>$('#'+id).addEventListener('input',renderPaper));renderPaper();
 
