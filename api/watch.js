@@ -3,7 +3,7 @@
 const FEED_URL='https://cdn.tsetmc.com/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup=&showTraded=false&withBestLimits=true&hEven=0&RefID=0';
 const UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 const TARGETS=new Set(['رزترنج','تابش','آتش']);
-const norm=s=>String(s||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\\s‌_-]/g,'').trim();
+const norm=s=>String(s||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s‌_-]/g,'').trim();
 const n=v=>{const x=Number(v);return Number.isFinite(x)&&x>0?x:null;};
 const toman=v=>{const x=n(v);return x==null?null:Number((x/10).toFixed(1));};
 function shape(x){
