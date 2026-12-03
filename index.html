@@ -68,7 +68,15 @@
 <section class="card table-wrap"><div class="muted" id="rankStatus">در انتظار تحلیل ۱۰ صندوق برتر از نظر ارزش معاملات…</div><table class="watch" style="min-width:760px"><thead><tr><th>رتبه</th><th>گروه</th><th>نماد</th><th>امتیاز</th><th>روند</th><th>RSI</th><th>حجم / میانگین</th><th>تغییر روزانه</th><th>فاصله خرید/فروش</th><th>توازن سفارشات</th><th>دلایل امتیاز</th></tr></thead><tbody id="rankRows"><tr><td colspan="11" class="empty">هنوز رتبه‌بندی دریافت نشده است.</td></tr></tbody></table><div class="source" id="rankUpdated">منبع: TSETMC · تحلیل تکنیکال روزانه و snapshot دفتر سفارش</div></section>
 <h2 class="section-title">ارزیابی محافظه‌کارانه فرصت‌های ورود (آزمایشی)</h2>
 <section class="card table-wrap"><div class="muted" id="candidateStatus">در انتظار داده معتبر ۵ و ۱۵ دقیقه‌ای و تحلیل روزانه…</div><table class="watch" style="min-width:850px"><thead><tr><th>وضعیت</th><th>گروه</th><th>نماد</th><th>تغییر ۵ دقیقه</th><th>تغییر ۱۵ دقیقه</th><th>فاصله خرید/فروش</th><th>توازن سفارش</th><th>دلیل / مانع</th></tr></thead><tbody id="candidateRows"><tr><td colspan="8" class="empty">تا تکمیل تاریخچه و اعتبارسنجی، ورود پیشنهاد نمی‌شود.</td></tr></tbody></table><div class="source">«نامزد بررسی» به معنی توصیه خرید یا ارسال سفارش نیست. شروط اولیه: روند روزانه صعودی، RSI بین ۴۵ تا ۶۵، MACD مثبت، حجم روزانه حداقل ۱٫۲ برابر میانگین، بازده مثبت ۵ و ۱۵ دقیقه، اسپرد حداکثر ۰٫۲۰٪، توازن سفارش حداقل ۱۰٪ و کیفیت کامل snapshot. همه شروط باید هم‌زمان برقرار باشند.</div></section>
-<h2 class="section-title">مدیریت سرمایه و ریسک</h2>
+<h2 class="section-title">دفتر معاملات آزمایشی (بدون سفارش واقعی)</h2><section class="card">
+<div class="risk-grid"><div class="field"><label for="paperSymbol">نماد واجد شرایط</label><select id="paperSymbol" style="width:100%;background:transparent;color:var(--text);border:0;font:inherit"><option value="">در انتظار نامزد معتبر</option></select></div>
+<div class="field"><label for="paperStop">حد ضرر ساختاری (تومان)</label><input id="paperStop" type="number" min="0" step="1" placeholder="از نمودار ۱۵ دقیقه"></div>
+<div class="field"><label for="paperFee">کارمزد هر سمت (%)</label><input id="paperFee" type="number" min="0" step=".01" value=".12"></div>
+<div class="field"><label for="paperSlip">لغزش فرضی هر سمت (%)</label><input id="paperSlip" type="number" min="0" step=".01" value=".05"></div></div>
+<button id="paperOpen" type="button" style="margin-top:12px;padding:11px 18px;border:0;border-radius:10px;background:#d7ad59;color:#172131;font-weight:bold;font:inherit">ثبت ورود آزمایشی</button>
+<div class="muted" id="paperStatus" style="margin-top:10px">فقط نماد واجد همه شروط و با حد ضرر دستی معتبر قابل ثبت است.</div>
+<div class="table-wrap" style="margin-top:14px"><table class="watch" style="min-width:850px"><thead><tr><th>زمان</th><th>نماد</th><th>تعداد</th><th>ورود مؤثر</th><th>حد ضرر</th><th>خروج مؤثر</th><th>سود/زیان خالص</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="paperRows"><tr><td colspan="9" class="empty">هنوز معامله‌ای ثبت نشده است.</td></tr></tbody></table></div>
+<div class="source" id="paperSummary">کارمزد مفروض ۰٫۱۲٪ و لغزش مفروض ۰٫۰۵٪ در هر سمت؛ قابل تغییر. ذخیره‌سازی فقط در همین مرورگر است.</div></section><h2 class="section-title">مدیریت سرمایه و ریسک</h2>
 <section class="card">
 <div class="risk-grid">
 <div class="field"><label for="capital">سرمایه (تومان)</label><input id="capital" type="number" min="0" step="1000000" value="100000000"></div>
@@ -104,7 +112,7 @@ function windowStats(points,minutes,now){
  return {ready:covered,count:inside.length,open:first[1],high:Math.max(...prices),low:Math.min(...prices),close:last[1],change:(last[1]/first[1]-1)*100,volume:delta};
 }
 function renderWatch(d){
- const store=readWatchStore(),now=Date.parse(d.observedAt)||Date.now();
+ latestWatchData=d;const store=readWatchStore(),now=Date.parse(d.observedAt)||Date.now();
  for(const x of (d.funds||[])){
   const key=x.symbol.replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s‌_-]/g,'');
   const arr=Array.isArray(store[key])?store[key]:[];
@@ -153,6 +161,7 @@ function evaluateCandidates(d){
   checks.forEach(([ok,why])=>{if(!ok)reasons.push(why)});
   return {status:reasons.length?'ورود تأیید نشد':'نامزد بررسی',r,live,s5,s15,why:reasons.length?reasons.join('؛ '):'تمام شروط اولیه برقرار است'};
  });
+ latestCandidates=new Map(out.map(x=>[x.r.symbol,x]));updatePaperCandidates();renderPaper();
  $('#candidateStatus').textContent='بررسی '+out.length+' صندوق برتر · نامزدهای واجد همه شروط: '+out.filter(x=>x.status==='نامزد بررسی').length+' · صرفاً غربالگری آزمایشی';
  $('#candidateRows').innerHTML=out.length?out.map(x=>'<tr><td class="'+(x.status==='نامزد بررسی'?'up':'neutral')+'"><b>'+x.status+'</b></td><td>'+esc(x.r.assetClass||'—')+'</td><td><b>'+esc(x.r.symbol)+'</b></td><td>'+(x.s5?.ready?fa(x.s5.change)+'٪':'—')+'</td><td>'+(x.s15?.ready?fa(x.s15.change)+'٪':'—')+'</td><td>'+(x.live?.spreadPercent==null?'—':fa(x.live.spreadPercent)+'٪')+'</td><td>'+(x.live?.orderImbalance==null?'—':fa(x.live.orderImbalance)+'٪')+'</td><td>'+esc(x.why)+'</td></tr>').join(''):'<tr><td colspan="8" class="empty">رتبه‌بندی روزانه هنوز دریافت نشده است.</td></tr>';
 }
@@ -170,5 +179,49 @@ const pct=x=>x==null?'—':(x>0?'+':'')+fa(x)+'٪';
 const px=x=>x==null?'—':money(x);
 $('#fundRows').innerHTML=rows.sort((a,b)=>(b.valueToman||0)-(a.valueToman||0)).map(x=>{const cls=x.changePercent>0?'up':x.changePercent<0?'down':'neutral';const imbalance=x.orderImbalance==null?'—':(x.orderImbalance>0?'+':'')+fa(x.orderImbalance)+'٪';const book=x.bestBid&&x.bestAsk?px(x.bestBid.price)+' / '+px(x.bestAsk.price):'—';return '<tr><td>'+esc(x.assetClass||'—')+'</td><td><b>'+esc(x.symbol)+'</b></td><td>'+px(x.lastPrice)+'</td><td class="'+cls+'">'+pct(x.changePercent)+'</td><td>'+px(x.closePrice)+'</td><td>'+money(x.volume)+'</td><td>'+money(x.valueToman)+'</td><td>'+(x.bestBid?px(x.bestBid.price)+' · '+money(x.bestBid.volume):'—')+'</td><td>'+(x.bestAsk?px(x.bestAsk.price)+' · '+money(x.bestAsk.volume):'—')+'</td><td class="'+(x.orderImbalance>0?'up':x.orderImbalance<0?'down':'neutral')+'">'+imbalance+'</td><td>'+px(x.navToman)+'</td><td>نامشخص</td></tr>'}).join('')}
 async function refreshFunds(){try{const r=await fetch('/api/funds',{cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'خطا در دریافت اطلاعات صندوق‌ها');renderFunds(d);localStorage.setItem('gold-funds-last',JSON.stringify(d))}catch(e){$('#fundStatus').textContent='خطا در اتصال به TSETMC';$('#fundNote').textContent=e.message+'؛ اگر سایت روی Vercel خارج از ایران میزبانی می‌شود، ممکن است منبع دسترسی را محدود کرده باشد.';const saved=localStorage.getItem('gold-funds-last');if(saved){try{const d=JSON.parse(saved);renderFunds(d);$('#fundNote').textContent+=' اطلاعات جدول مربوط به آخرین دریافت قبلی است و ممکن است قدیمی باشد.'}catch(_){}}}}
+
+const PAPER_KEY='gold-paper-ledger-v1';let latestWatchData=null,latestCandidates=new Map();
+function readPaper(){try{const x=JSON.parse(localStorage.getItem(PAPER_KEY)||'[]');return Array.isArray(x)?x:[]}catch(_){return []}}
+function savePaper(x){try{localStorage.setItem(PAPER_KEY,JSON.stringify(x))}catch(_){$('#paperStatus').textContent='ذخیره محلی ناموفق بود.'}}
+function pnum(id,def=0){const x=Number($('#'+id).value);return Number.isFinite(x)&&x>=0?x:def}
+function pday(t){const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function paperOpen(){
+ const symbol=$('#paperSymbol').value,x=latestCandidates.get(symbol),now=Date.now();
+ if(!x||x.status!=='نامزد بررسی'){ $('#paperStatus').textContent='ورود رد شد: نماد نامزد معتبر نیست.';return;}
+ const live=x.live,stamp=Date.parse(latestWatchData?.observedAt)||0;
+ if(!live?.bestAskToman||!live?.bestBidToman||now-stamp>30000){$('#paperStatus').textContent='ورود رد شد: دفتر سفارش زنده نیست یا قدیمی است.';return;}
+ const stop=pnum('paperStop'),fee=pnum('paperFee',.12)/100,slip=pnum('paperSlip',.05)/100,rawEntry=Number(live.bestAskToman);
+ if(!(stop>0&&stop<rawEntry)){ $('#paperStatus').textContent='حد ضرر باید دستی و پایین‌تر از بهترین قیمت فروش باشد.';return;}
+ const entry=rawEntry*(1+slip),stopExec=stop*(1-slip),riskPer=entry-stopExec+entry*fee+stopExec*fee;
+ const capital=pnum('capital'),riskBudget=capital*pnum('risk',.5)/100,maxExp=capital*pnum('exposure',80)/100,ledger=readPaper(),open=ledger.filter(t=>t.status==='باز');
+ if(open.some(t=>t.symbol===symbol)){ $('#paperStatus').textContent='برای این نماد معامله باز وجود دارد.';return;}
+ const used=open.reduce((s,t)=>s+t.qty*t.entryEffective*(1+fee),0),remaining=Math.max(0,maxExp-used);
+ const todayLoss=ledger.filter(t=>t.status==='بسته'&&pday(t.closedAt)===pday(now)).reduce((s,t)=>s+Math.min(0,t.netPnl),0);
+ if(todayLoss<=-capital*pnum('daily',1.5)/100){$('#paperStatus').textContent='ورود متوقف است: حد زیان روزانه تحقق‌یافته پر شده.';return;}
+ const qty=Math.floor(Math.min(riskBudget/riskPer,remaining/(entry*(1+fee))));
+ if(!Number.isFinite(qty)||qty<1){$('#paperStatus').textContent='با حد ضرر و سقف ریسک، اندازه موقعیت کمتر از یک واحد است.';return;}
+ ledger.unshift({id:'P'+now+'-'+Math.random().toString(36).slice(2,7),symbol,assetClass:x.r.assetClass||'',qty,openedAt:now,entryEffective:entry,stop,feeRate:fee,slipRate:slip,status:'باز'});
+ savePaper(ledger);renderPaper();$('#paperStatus').textContent='ورود آزمایشی ثبت شد: '+symbol+' · '+fa(qty)+' واحد. هیچ سفارش واقعی ارسال نشد.';
+}
+function paperClose(id){
+ const ledger=readPaper(),t=ledger.find(x=>x.id===id&&x.status==='باز');if(!t)return;
+ const live=(latestWatchData?.funds||[]).find(x=>x.symbol===t.symbol);
+ if(!live?.bestBidToman||Date.now()-(Date.parse(latestWatchData?.observedAt)||0)>30000){$('#paperStatus').textContent='خروج انجام نشد: قیمت خرید زنده در دسترس نیست.';return;}
+ const exit=Number(live.bestBidToman)*(1-t.slipRate);
+ t.closedAt=Date.now();t.exitEffective=exit;t.netPnl=(exit-t.entryEffective)*t.qty-t.entryEffective*t.qty*t.feeRate-exit*t.qty*t.feeRate;t.status='بسته';
+ savePaper(ledger);renderPaper();$('#paperStatus').textContent='معامله بسته شد؛ سود/زیان خالص: '+money(t.netPnl)+' تومان.';
+}
+function renderPaper(){
+ const ledger=readPaper(),closed=ledger.filter(t=>t.status==='بسته'),open=ledger.filter(t=>t.status==='باز');
+ const rows=ledger.map(t=>{const live=t.status==='باز'?(latestWatchData?.funds||[]).find(x=>x.symbol===t.symbol):null,exit=t.status==='بسته'?t.exitEffective:(live?.bestBidToman?live.bestBidToman*(1-t.slipRate):null),pnl=t.status==='بسته'?t.netPnl:(exit==null?null:(exit-t.entryEffective)*t.qty-t.entryEffective*t.qty*t.feeRate-exit*t.qty*t.feeRate);return '<tr><td>'+new Date(t.openedAt).toLocaleString('fa-IR')+'</td><td><b>'+esc(t.symbol)+'</b></td><td>'+fa(t.qty)+'</td><td>'+money(t.entryEffective)+'</td><td>'+money(t.stop)+'</td><td>'+money(exit)+'</td><td class="'+(pnl>0?'up':pnl<0?'down':'neutral')+'">'+(pnl==null?'—':money(pnl))+'</td><td>'+t.status+'</td><td>'+(t.status==='باز'?'<button type="button" data-paper-close="'+esc(t.id)+'">بستن آزمایشی</button>':'—')+'</td></tr>'}).join('');
+ $('#paperRows').innerHTML=rows||'<tr><td colspan="9" class="empty">هنوز معامله‌ای ثبت نشده است.</td></tr>';
+ const realized=closed.reduce((s,t)=>s+t.netPnl,0),unreal=ledger.filter(t=>t.status==='باز').reduce((s,t)=>{const l=(latestWatchData?.funds||[]).find(x=>x.symbol===t.symbol);if(!l?.bestBidToman)return s;const e=l.bestBidToman*(1-t.slipRate);return s+(e-t.entryEffective)*t.qty-t.entryEffective*t.qty*t.feeRate-e*t.qty*t.feeRate;},0);
+ $('#paperSummary').textContent='باز: '+open.length+' · بسته: '+closed.length+' · سود/زیان تحقق‌یافته: '+money(realized)+' تومان · تحقق‌نیافته: '+money(unreal)+' تومان · کارمزد '+fa(pnum('paperFee',.12))+'٪ و لغزش '+fa(pnum('paperSlip',.05))+'٪ هر سمت. داده‌ها محلی‌اند.';
+}
+function updatePaperCandidates(){const el=$('#paperSymbol'),old=el.value,eligible=[...latestCandidates.values()].filter(x=>x.status==='نامزد بررسی');el.innerHTML=eligible.length?eligible.map(x=>'<option value="'+esc(x.r.symbol)+'">'+esc(x.r.symbol)+' · '+esc(x.r.assetClass||'')+'</option>').join(''):'<option value="">فعلاً نامزد واجد شرایط وجود ندارد</option>';if(eligible.some(x=>x.r.symbol===old))el.value=old;}
+$('#paperOpen').addEventListener('click',paperOpen);
+$('#paperRows').addEventListener('click',e=>{const b=e.target.closest('[data-paper-close]');if(b)paperClose(b.dataset.paperClose)});
+['paperFee','paperSlip','capital','risk','daily','exposure'].forEach(id=>$('#'+id).addEventListener('input',renderPaper));renderPaper();
+
 ['capital','risk','daily','exposure'].forEach(id=>$('#'+id).addEventListener('input',calc));calc();refresh();refreshFunds();refreshRank();refreshWatch();setInterval(refresh,30000);setInterval(refreshFunds,15000);setInterval(refreshRank,300000);setInterval(refreshWatch,10000);
 </script></body></html>
