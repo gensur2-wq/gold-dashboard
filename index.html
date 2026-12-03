@@ -129,7 +129,7 @@ function renderWatch(d){
 function evaluateCandidates(d){
  const ranks=Array.isArray(latestRankData?.ranking)?latestRankData.ranking:[];
  const funds=Array.isArray(d?.funds)?d.funds:[];
- const normKey=s=>String(s||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\\s‌_-]/g,'');
+ const normKey=s=>String(s||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s‌_-]/g,'');
  const now=Date.parse(d?.observedAt)||Date.now(),store=readWatchStore();
  const bySymbol=new Map(funds.map(x=>[normKey(x.symbol),x]));
  const out=ranks.slice().sort((a,b)=>(b.valueToman||0)-(a.valueToman||0)).map(r=>{
