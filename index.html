@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1220">
-<title>داشبورد پایش بازار طلا</title>
+<title>داشبورد پایش فلزات گران‌بها</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--panel2:#172438;--line:#26364d;--text:#edf3fb;--muted:#91a2b9;--gold:#e5bd68;--green:#42c99a;--red:#f07878;--blue:#82b5ff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -20%,#1d3552 0,transparent 42%),var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;line-height:1.7;padding:18px}
@@ -17,7 +17,7 @@
 </style>
 </head>
 <body><main class="wrap">
-<header class="header"><div class="brand"><div class="logo">◆</div><div><h1>داشبورد پایش بازار طلا</h1><div class="sub">نسخه توسعه · ویژه رصد و نوسان‌گیری روزانه</div></div></div><div class="pill" id="connection"><i class="dot off"></i>در حال اتصال…</div></header>
+<header class="header"><div class="brand"><div class="logo">◆</div><div><h1>داشبورد پایش طلا، نقره و مس</h1><div class="sub">نسخه توسعه · صندوق‌های بورسی و طرح‌های کاریزما</div></div></div><div class="pill" id="connection"><i class="dot off"></i>در حال اتصال…</div></header>
 <h2 class="section-title">نمای کلی بازار</h2>
 <section class="grid">
 <article class="card"><div class="label">طلای ۱۸ عیار</div><div class="value" id="gold">—</div><div class="unit">تومان / گرم</div><div class="change neutral" id="goldChange">در انتظار داده معتبر</div></article>
@@ -25,22 +25,45 @@
 <article class="card"><div class="label">سکه امامی</div><div class="value" id="coin">—</div><div class="unit">تومان</div><div class="change neutral" id="coinChange">—</div></article>
 </section>
 <div class="source" id="source">منبع داده: —</div>
-<h2 class="section-title">وضعیت سیگنال صندوق‌های طلا</h2>
+<h2 class="section-title">وضعیت سیگنال صندوق‌های طلا و نقره</h2>
 <section class="two">
 <div class="notice"><strong>موتور سیگنال هنوز فعال نیست</strong><p>برای صدور سیگنال خرید، فروش یا صبر باید قیمت و حجم معاملات صندوق‌ها، NAV معتبر و تاریخچه قابل اتکا دریافت شود. تا زمان اتصال و اعتبارسنجی این داده‌ها، هیچ سیگنال ساختگی نمایش داده نمی‌شود.</p></div>
 <div class="card"><div class="label">وضعیت داده صندوق‌ها</div><div style="font-size:19px;margin:8px 0" id="fundStatus">در انتظار دریافت از TSETMC</div><div class="muted" id="fundNote">فید بازار، قیمت‌ها، حجم، ارزش، سفارش‌های خرید و فروش و NAV را بررسی می‌کند. در صورت محدودیت دسترسی، خطا نمایش داده می‌شود.</div></div>
 </section>
-<h2 class="section-title">رصد صندوق‌ها</h2>
-<section class="card table-wrap"><table class="watch"><thead><tr><th>نماد</th><th>آخرین معامله</th><th>تغییر</th><th>قیمت پایانی</th><th>حجم</th><th>ارزش (تومان)</th><th>بهترین خرید</th><th>بهترین فروش</th><th>قدرت سفارشات</th><th>NAV</th><th>حباب</th></tr></thead><tbody id="fundRows"><tr><td colspan="11" class="empty">در انتظار اتصال فید بورسی؛ داده نمونه نمایش داده نمی‌شود.</td></tr></tbody></table><div class="source" id="fundUpdated">زمان دریافت: —</div></section>
+<h2 class="section-title">رصد زنده همه صندوق‌های طلا و نقره</h2>
+<section class="card table-wrap"><table class="watch"><thead><tr><th>گروه</th><th>نماد</th><th>آخرین معامله</th><th>تغییر</th><th>قیمت پایانی</th><th>حجم</th><th>ارزش (تومان)</th><th>بهترین خرید</th><th>بهترین فروش</th><th>قدرت سفارشات</th><th>NAV</th><th>حباب</th></tr></thead><tbody id="fundRows"><tr><td colspan="12" class="empty">در انتظار اتصال فید بورسی؛ داده نمونه نمایش داده نمی‌شود.</td></tr></tbody></table><div class="source" id="fundUpdated">زمان دریافت: —</div></section>
+<h2 class="section-title">کارمزد و زمان مجاز معامله</h2>
+<section class="card table-wrap">
+<table class="watch" style="min-width:780px">
+<thead><tr><th>ابزار</th><th>روزهای مجاز</th><th>پیش‌گشایش / ثبت سفارش</th><th>ساعت معامله</th><th>کارمزد خرید</th><th>کارمزد فروش</th><th>هزینه رفت‌وبرگشت</th></tr></thead>
+<tbody>
+<tr><td><b>صندوق‌های طلای بورسی</b> (۳۵ نماد مرجع)</td><td>شنبه تا چهارشنبه، غیرتعطیل</td><td>۱۱:۴۵ تا ۱۲:۰۰</td><td>۱۲:۰۰ تا ۱۸:۰۰</td><td>حدود ۰٫۱۲٪</td><td>حدود ۰٫۱۲٪</td><td>حدود ۰٫۲۴٪</td></tr>
+<tr><td><b>صندوق‌های نقره بورسی</b> (۱۷ نماد مرجع)</td><td>شنبه تا چهارشنبه، غیرتعطیل</td><td>۱۱:۴۵ تا ۱۲:۰۰</td><td>۱۲:۰۰ تا ۱۸:۰۰</td><td>حدود ۰٫۱۲٪</td><td>حدود ۰٫۱۲٪</td><td>حدود ۰٫۲۴٪</td></tr>
+<tr><td><b>طرح طلای کاریزما</b></td><td>شنبه تا پنجشنبه؛ جمعه و تعطیلات با تعرفه متفاوت</td><td>ثبت سفارش در اپ</td><td>۰۸:۰۰ تا ۲۰:۰۰</td><td>۰٫۵٪ در ساعت عادی؛ ۱٪ خارج از ساعت</td><td>۰٫۵٪ در ساعت عادی؛ ۱٪ خارج از ساعت</td><td>۱٪ عادی؛ ۲٪ خارج از ساعت</td></tr>
+<tr><td><b>طرح نقره کاریزما</b></td><td>شنبه تا پنجشنبه؛ جمعه و تعطیلات با تعرفه متفاوت</td><td>ثبت سفارش در اپ</td><td>۰۸:۰۰ تا ۲۰:۰۰</td><td>۰٫۵٪ در ساعت عادی؛ ۱٪ خارج از ساعت</td><td>۰٫۵٪ در ساعت عادی؛ ۱٪ خارج از ساعت</td><td>۱٪ عادی؛ ۲٪ خارج از ساعت</td></tr>
+<tr><td><b>طرح مس کاریزما</b></td><td>شنبه تا پنجشنبه؛ جمعه و تعطیلات با تعرفه متفاوت</td><td>ثبت سفارش در اپ</td><td>۰۸:۰۰ تا ۲۰:۰۰</td><td>۰٫۵٪ در ساعت عادی؛ ۱٪ خارج از ساعت</td><td>۰٫۵٪ در ساعت عادی؛ ۱٪ خارج از ساعت</td><td>۱٪ عادی؛ ۲٪ خارج از ساعت</td></tr>
+<tr><td><b>صندوق بورسی مس</b></td><td colspan="6">در فهرست‌های بررسی‌شده صندوق فعال مبتنی بر مس پیدا نشد؛ در داشبورد به‌عنوان «عرضه‌نشده / رصد آتی» مشخص می‌شود.</td></tr>
+</tbody></table>
+<div class="source">نرخ ۰٫۱۲٪ برای هر سمت معامله صندوق کالایی، برآورد عملیاتی است و ممکن است با تغییر مقررات/کارگزاری فرق کند؛ کارمزد سالانه مدیریت صندوق جدا از کارمزد معامله است. تعرفه طرح‌های کاریزما بر اساس اطلاعات منتشرشده ۰٫۵٪ در هر سفارش در شنبه تا پنجشنبه ۸ تا ۲۰ (غیرتعطیل) و ۱٪ در هر سفارش در سایر زمان‌هاست. پیش از سفارش، تعرفه و محدودیت روز جاری را در اپ کاریزما و پیام ناظر نماد کنترل کن.
+<br>ساعات صندوق‌های کالایی در این جدول برای نمادهای معامله‌شونده در بازار مالی بورس کالا درج شده؛ اگر نمادی روی تابلوی دیگری باشد یا پیام ناظر ساعت متفاوتی اعلام کند، ساعت همان نماد ملاک است.
+<br>منابع: <a href="https://bourseeye.com/funds/gold" target="_blank" rel="noopener">فهرست صندوق‌های طلا</a> · <a href="https://bourseeye.com/funds/silver" target="_blank" rel="noopener">فهرست صندوق‌های نقره</a> · <a href="https://t.me/charismaholding" target="_blank" rel="noopener">اطلاعیه‌های کاریزما</a> · <a href="https://idbr.ir/fees" target="_blank" rel="noopener">جدول کارمزدها</a></div>
+</section>
+<h2 class="section-title">طرح‌های کاریزما و پوشش بازار مس</h2>
+<section class="grid">
+<article class="card"><div class="label">طرح طلا</div><div style="font-size:18px;margin:8px 0">مبنای ارزش: شمش طلای ۲۴ عیار</div><div class="muted">شروع از ۱۰۰ هزار تومان · بدون تحویل فیزیکی · کارمزد هر سفارش طبق جدول بالا</div></article>
+<article class="card"><div class="label">طرح نقره</div><div style="font-size:18px;margin:8px 0">مبنای ارزش: شمش نقره ۹۹۹٫۹</div><div class="muted">شروع از ۱۰۰ هزار تومان · ثبت خرید و فروش در اپ · محدودیت فروش ممکن است مقطعی باشد</div></article>
+<article class="card"><div class="label">طرح مس</div><div style="font-size:18px;margin:8px 0">مبنای ارزش: تغییرات قیمت مس</div><div class="muted">شروع از ۱۰۰ هزار تومان · جایگزین آنلاین برای مواجهه با قیمت مس</div></article>
+</section>
+<div class="source">نکته: صندوق‌های بورسی طلا/نقره با طرح‌های کاریزما یکی نیستند و داده قیمت آن‌ها جداگانه پایش می‌شود. در حال حاضر صندوق بورسی مس در فهرست مرجع یافت نشد؛ طرح مس کاریزما موجود است.</div>
 <h2 class="section-title">رصد ویژه: رز ترنج، تابش و آتش</h2>
 <section class="card table-wrap"><div class="muted" id="focusStatus">در انتظار snapshot دفتر سفارش…</div><table class="watch" style="min-width:720px"><thead><tr><th>نماد</th><th>وضعیت رصد</th><th>بهترین خرید</th><th>بهترین فروش</th><th>فاصله خرید/فروش</th><th>توازن سفارشات</th><th>حجم / میانگین</th></tr></thead><tbody id="focusRows"><tr><td colspan="7" class="empty">داده زنده هنوز دریافت نشده است.</td></tr></tbody></table><div class="source">وضعیت رصد صرفاً غربالگری است؛ اطلاعات دفتر سفارش ممکن است سریع تغییر کند.</div></section>
 <h2 class="section-title">پایش زنده ۱۰ ثانیه‌ای و کندل‌های ۵/۱۵ دقیقه‌ای</h2>
 <section class="card table-wrap">
 <div class="muted" id="watchStatus">در انتظار اولین snapshot زنده…</div>
-<table class="watch" style="min-width:900px"><thead><tr><th>نماد</th><th>۵ دقیقه: تغییر</th><th>۵ دقیقه: دامنه قیمت</th><th>۵ دقیقه: حجم</th><th>۱۵ دقیقه: تغییر</th><th>۱۵ دقیقه: دامنه قیمت</th><th>۱۵ دقیقه: حجم</th><th>فاصله خرید/فروش</th><th>توازن سفارشات</th></tr></thead><tbody id="watchRows"><tr><td colspan="9" class="empty">در حال جمع‌آوری داده واقعی؛ برای تکمیل بازه‌ها داشبورد باید باز بماند.</td></tr></tbody></table>
+<table class="watch" style="min-width:900px"><thead><tr><th>گروه</th><th>نماد</th><th>۵ دقیقه: تغییر</th><th>۵ دقیقه: دامنه قیمت</th><th>۵ دقیقه: حجم</th><th>۱۵ دقیقه: تغییر</th><th>۱۵ دقیقه: دامنه قیمت</th><th>۱۵ دقیقه: حجم</th><th>فاصله خرید/فروش</th><th>توازن سفارشات</th></tr></thead><tbody id="watchRows"><tr><td colspan="9" class="empty">در حال جمع‌آوری داده واقعی؛ برای تکمیل بازه‌ها داشبورد باید باز بماند.</td></tr></tbody></table>
 <div class="source" id="watchUpdated">منبع: TSETMC · نمونه‌برداری هر ۱۰ ثانیه در زمان بازبودن این صفحه</div>
 </section>
-<h2 class="section-title">رتبه‌بندی تحلیلی صندوق‌ها</h2>
+<h2 class="section-title">رتبه‌بندی تحلیلی صندوق‌های طلا (۱۰ نماد منتخب)</h2>
 <section class="card table-wrap"><div class="muted" id="rankStatus">در انتظار تحلیل ۱۰ صندوق برتر از نظر ارزش معاملات…</div><table class="watch" style="min-width:760px"><thead><tr><th>رتبه</th><th>نماد</th><th>امتیاز</th><th>روند</th><th>RSI</th><th>حجم / میانگین</th><th>تغییر روزانه</th><th>فاصله خرید/فروش</th><th>توازن سفارشات</th><th>دلایل امتیاز</th></tr></thead><tbody id="rankRows"><tr><td colspan="10" class="empty">هنوز رتبه‌بندی دریافت نشده است.</td></tr></tbody></table><div class="source" id="rankUpdated">منبع: TSETMC · تحلیل تکنیکال روزانه و snapshot دفتر سفارش</div></section>
 <h2 class="section-title">مدیریت سرمایه و ریسک</h2>
 <section class="card">
@@ -65,8 +88,8 @@ function renderRank(d){const rows=Array.isArray(d.ranking)?d.ranking:[];const fo
 async function refreshRank(){try{const r=await fetch('/api/rank',{cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'تحلیل رتبه‌بندی ناموفق بود');renderRank(d)}catch(e){$('#rankStatus').textContent='خطا در دریافت رتبه‌بندی: '+e.message}}
 
 const WATCH_KEY='gold-watch-snapshots-v1';
-const WATCH_KEEP_MS=6*60*60*1000;
-const WATCH_NAMES=['رز ترنج','تابش','آتش'];
+const WATCH_KEEP_MS=30*60*1000;
+const WATCH_NAMES=['رز ترنج','تابش','آتش']; // special focus panel only
 function readWatchStore(){try{return JSON.parse(localStorage.getItem(WATCH_KEY)||'{}')}catch(_){return {}}}
 function saveWatchStore(s){try{localStorage.setItem(WATCH_KEY,JSON.stringify(s))}catch(_){$('#watchStatus').textContent='فضای ذخیره‌سازی مرورگر کافی نیست؛ تاریخچه محلی ذخیره نشد.'}}
 function windowStats(points,minutes,now){
@@ -83,7 +106,7 @@ function renderWatch(d){
   const arr=Array.isArray(store[key])?store[key]:[];
   const point=[now,x.priceToman,x.cumulativeVolume,x.spreadPercent,x.orderImbalance];
   if(!arr.length||now>arr[arr.length-1][0])arr.push(point);
-  store[key]=arr.filter(p=>p[0]>=now-WATCH_KEEP_MS).slice(-2200);
+  store[key]=arr.filter(p=>p[0]>=now-WATCH_KEEP_MS).slice(-180);
  }
  saveWatchStore(store);
  const fmtChange=x=>x==null?'—':(x>0?'+':'')+fa(x)+'٪';
@@ -92,12 +115,12 @@ function renderWatch(d){
  const rows=(d.funds||[]).map(x=>{
   const key=x.symbol.replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s‌_-]/g,'');
   const points=store[key]||[],s5=windowStats(points,5,now),s15=windowStats(points,15,now);
-  return '<tr><td><b>'+esc(x.symbol)+'</b></td><td class="'+(s5.ready&&s5.change>0?'up':s5.ready&&s5.change<0?'down':'neutral')+'">'+(s5.ready?fmtChange(s5.change):'در حال تکمیل')+'</td><td>'+fmtRange(s5)+'</td><td>'+fmtVol(s5)+'</td><td class="'+(s15.ready&&s15.change>0?'up':s15.ready&&s15.change<0?'down':'neutral')+'">'+(s15.ready?fmtChange(s15.change):'در حال تکمیل')+'</td><td>'+fmtRange(s15)+'</td><td>'+fmtVol(s15)+'</td><td>'+(x.spreadPercent==null?'—':fa(x.spreadPercent)+'٪')+'</td><td>'+(x.orderImbalance==null?'—':(x.orderImbalance>0?'+':'')+fa(x.orderImbalance)+'٪')+'</td></tr>';
+  return '<tr><td>'+esc(x.assetClass||'—')+'</td><td><b>'+esc(x.symbol)+'</b></td><td class="'+(s5.ready&&s5.change>0?'up':s5.ready&&s5.change<0?'down':'neutral')+'">'+(s5.ready?fmtChange(s5.change):'در حال تکمیل')+'</td><td>'+fmtRange(s5)+'</td><td>'+fmtVol(s5)+'</td><td class="'+(s15.ready&&s15.change>0?'up':s15.ready&&s15.change<0?'down':'neutral')+'">'+(s15.ready?fmtChange(s15.change):'در حال تکمیل')+'</td><td>'+fmtRange(s15)+'</td><td>'+fmtVol(s15)+'</td><td>'+(x.spreadPercent==null?'—':fa(x.spreadPercent)+'٪')+'</td><td>'+(x.orderImbalance==null?'—':(x.orderImbalance>0?'+':'')+fa(x.orderImbalance)+'٪')+'</td></tr>';
  }).join('');
- $('#watchRows').innerHTML=rows||'<tr><td colspan="9" class="empty">داده سه صندوق منتخب در فید فعلی موجود نیست.</td></tr>';
+ $('#watchRows').innerHTML=rows||'<tr><td colspan="10" class="empty">داده سه صندوق منتخب در فید فعلی موجود نیست.</td></tr>';
  const ready5=(d.funds||[]).filter(x=>{const k=x.symbol.replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s‌_-]/g,'');return windowStats(store[k]||[],5,now).ready}).length;
  const ready15=(d.funds||[]).filter(x=>{const k=x.symbol.replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s‌_-]/g,'');return windowStats(store[k]||[],15,now).ready}).length;
- $('#watchStatus').textContent='اتصال زنده برقرار · نمونه جدید هر ۱۰ ثانیه · بازه کامل ۵ دقیقه‌ای: '+ready5+'/۳ · بازه کامل ۱۵ دقیقه‌ای: '+ready15+'/۳';
+ $('#watchStatus').textContent='اتصال زنده برقرار · نمونه جدید هر ۱۰ ثانیه · بازه کامل ۵ دقیقه‌ای: '+ready5+'/'+(d.funds||[]).length+' · بازه کامل ۱۵ دقیقه‌ای: '+ready15+'/'+(d.funds||[]).length;
  $('#watchUpdated').textContent='آخرین snapshot: '+new Date(now).toLocaleTimeString('fa-IR')+' · داده‌های ۵/۱۵ دقیقه‌ای فقط از زمان بازبودن داشبورد جمع‌آوری می‌شوند.';
 }
 async function refreshWatch(){
@@ -109,10 +132,10 @@ async function refreshWatch(){
  }catch(e){$('#watchStatus').textContent='اختلال در دریافت snapshot: '+e.message+' · داده‌های قبلی حفظ شده‌اند.'}
 }
 function calc(){const c=Math.max(0,Number($('#capital').value)||0),r=Math.max(0,Number($('#risk').value)||0),d=Math.max(0,Number($('#daily').value)||0),e=Math.max(0,Math.min(100,Number($('#exposure').value)||0));$('#riskAmount').textContent=money(c*r/100)+' تومان';$('#dailyAmount').textContent=money(c*d/100)+' تومان';$('#exposureAmount').textContent=money(c*e/100)+' تومان'}
-function renderFunds(d){const rows=Array.isArray(d.funds)?d.funds:[];$('#fundStatus').textContent=rows.length+' صندوق از '+d.universeSize+' نماد فهرست‌شده دریافت شد';$('#fundNote').textContent=d.note||'داده از TSETMC دریافت شد.';$('#fundUpdated').textContent='آخرین دریافت TSETMC: '+new Date(d.observedAt).toLocaleTimeString('fa-IR');if(!rows.length){$('#fundRows').innerHTML='<tr><td colspan="11" class="empty">در فید فعلی نمادی از فهرست صندوق‌های طلا پیدا نشد؛ فهرست یا دسترسی منبع باید بررسی شود.</td></tr>';return}
+function renderFunds(d){const rows=Array.isArray(d.funds)?d.funds:[];$('#fundStatus').textContent=rows.length+' صندوق دریافت شد · مرجع: '+(d.goldUniverseSize||35)+' طلا + '+(d.silverUniverseSize||17)+' نقره';$('#fundNote').textContent=d.note||'داده از TSETMC دریافت شد.';$('#fundUpdated').textContent='آخرین دریافت TSETMC: '+new Date(d.observedAt).toLocaleTimeString('fa-IR');if(!rows.length){$('#fundRows').innerHTML='<tr><td colspan="12" class="empty">در فید فعلی نمادی از فهرست صندوق‌های طلا پیدا نشد؛ فهرست یا دسترسی منبع باید بررسی شود.</td></tr>';return}
 const pct=x=>x==null?'—':(x>0?'+':'')+fa(x)+'٪';
 const px=x=>x==null?'—':money(x);
-$('#fundRows').innerHTML=rows.sort((a,b)=>(b.valueToman||0)-(a.valueToman||0)).map(x=>{const cls=x.changePercent>0?'up':x.changePercent<0?'down':'neutral';const imbalance=x.orderImbalance==null?'—':(x.orderImbalance>0?'+':'')+fa(x.orderImbalance)+'٪';const book=x.bestBid&&x.bestAsk?px(x.bestBid.price)+' / '+px(x.bestAsk.price):'—';return '<tr><td><b>'+x.symbol+'</b></td><td>'+px(x.lastPrice)+'</td><td class="'+cls+'">'+pct(x.changePercent)+'</td><td>'+px(x.closePrice)+'</td><td>'+money(x.volume)+'</td><td>'+money(x.valueToman)+'</td><td>'+(x.bestBid?px(x.bestBid.price)+' · '+money(x.bestBid.volume):'—')+'</td><td>'+(x.bestAsk?px(x.bestAsk.price)+' · '+money(x.bestAsk.volume):'—')+'</td><td class="'+(x.orderImbalance>0?'up':x.orderImbalance<0?'down':'neutral')+'">'+imbalance+'</td><td>'+px(x.navToman)+'</td><td>نامشخص</td></tr>'}).join('')}
+$('#fundRows').innerHTML=rows.sort((a,b)=>(b.valueToman||0)-(a.valueToman||0)).map(x=>{const cls=x.changePercent>0?'up':x.changePercent<0?'down':'neutral';const imbalance=x.orderImbalance==null?'—':(x.orderImbalance>0?'+':'')+fa(x.orderImbalance)+'٪';const book=x.bestBid&&x.bestAsk?px(x.bestBid.price)+' / '+px(x.bestAsk.price):'—';return '<tr><td>'+esc(x.assetClass||'—')+'</td><td><b>'+esc(x.symbol)+'</b></td><td>'+px(x.lastPrice)+'</td><td class="'+cls+'">'+pct(x.changePercent)+'</td><td>'+px(x.closePrice)+'</td><td>'+money(x.volume)+'</td><td>'+money(x.valueToman)+'</td><td>'+(x.bestBid?px(x.bestBid.price)+' · '+money(x.bestBid.volume):'—')+'</td><td>'+(x.bestAsk?px(x.bestAsk.price)+' · '+money(x.bestAsk.volume):'—')+'</td><td class="'+(x.orderImbalance>0?'up':x.orderImbalance<0?'down':'neutral')+'">'+imbalance+'</td><td>'+px(x.navToman)+'</td><td>نامشخص</td></tr>'}).join('')}
 async function refreshFunds(){try{const r=await fetch('/api/funds',{cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'خطا در دریافت اطلاعات صندوق‌ها');renderFunds(d);localStorage.setItem('gold-funds-last',JSON.stringify(d))}catch(e){$('#fundStatus').textContent='خطا در اتصال به TSETMC';$('#fundNote').textContent=e.message+'؛ اگر سایت روی Vercel خارج از ایران میزبانی می‌شود، ممکن است منبع دسترسی را محدود کرده باشد.';const saved=localStorage.getItem('gold-funds-last');if(saved){try{const d=JSON.parse(saved);renderFunds(d);$('#fundNote').textContent+=' اطلاعات جدول مربوط به آخرین دریافت قبلی است و ممکن است قدیمی باشد.'}catch(_){}}}}
 ['capital','risk','daily','exposure'].forEach(id=>$('#'+id).addEventListener('input',calc));calc();refresh();refreshFunds();refreshRank();refreshWatch();setInterval(refresh,30000);setInterval(refreshFunds,15000);setInterval(refreshRank,300000);setInterval(refreshWatch,10000);
 </script></body></html>
