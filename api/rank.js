@@ -29,7 +29,7 @@ async function analyse(f){
  if(vr!=null){if(vr>=1.2){score+=15;reasons.push('حجم بالاتر از میانگین');}else if(vr>=.9){score+=8;reasons.push('حجم نزدیک میانگین');}else{score+=2;reasons.push('حجم ضعیف');}}
  const change=prev?.close?((last.close/prev.close)-1)*100:null;
  if(change!=null&&change>0&&change<=2){score+=10;reasons.push('بازده روزانه مثبت و کنترل‌شده');}else if(change!=null&&change>4){score-=8;reasons.push('جهش روزانه؛ ریسک تعقیب قیمت');}
- return {...f,score:Math.max(0,Math.min(100,score)),trend:up?'صعودی':down?'نزولی':'ترکیبی',rsi14:Number(r.toFixed(1)),macdPositive:macd>signal,volumeRatio:vr==null?null:Number(vr.toFixed(2)),changePercent:change==null?null:Number((change*100).toFixed(2)),lastClose:last.close,historyCount:rows.length,reasons};
+ return {...f,score:Math.max(0,Math.min(100,score)),trend:up?'صعودی':down?'نزولی':'ترکیبی',rsi14:Number(r.toFixed(1)),macdPositive:macd>signal,volumeRatio:vr==null?null:Number(vr.toFixed(2)),changePercent:change==null?null:Number(change.toFixed(2)),lastClose:last.close,historyCount:rows.length,reasons};
 }
 export default async function handler(req,res){
  res.setHeader('Content-Type','application/json; charset=utf-8');
