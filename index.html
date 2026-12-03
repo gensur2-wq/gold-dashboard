@@ -131,14 +131,14 @@ function evaluateCandidates(d){
  const ranks=Array.isArray(latestRankData?.ranking)?latestRankData.ranking:[];
  const funds=Array.isArray(d?.funds)?d.funds:[];
  const normKey=s=>String(s||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s‌_-]/g,'');
- const now=Date.parse(d?.observedAt)||Date.now(),store=readWatchStore();
+ const now=Date.parse(d?.observedAt)||Date.now(),store=readWatchStore(),rankAge=Date.now()-(Date.parse(latestRankData?.observedAt)||0);
  const bySymbol=new Map(funds.map(x=>[normKey(x.symbol),x]));
  const out=ranks.slice().sort((a,b)=>(b.valueToman||0)-(a.valueToman||0)).map(r=>{
   const live=bySymbol.get(normKey(r.symbol)),pts=store[normKey(r.symbol)]||[];
   const s5=windowStats(pts,5,now),s15=windowStats(pts,15,now),reasons=[];
-  if(!live||!live.priceToman||!live.bestBidToman||!live.bestAskToman||live.bestAskToman<live.bestBidToman||live.cumulativeVolume==null){return {status:'داده ناکافی',r,s5,s15,why:'قیمت آخرین معامله، حجم تجمعی یا دو سمت دفتر سفارش معتبر نیست'};}
-  if(!s5.ready||!s15.ready)return {status:'داده ناکافی',r,s5,s15,why:'تاریخچه پیوسته ۵/۱۵ دقیقه‌ای هنوز کامل نیست'};
-  if(s5.volume==null||s15.volume==null||s5.volume<=0||s15.volume<=0)return {status:'داده ناکافی',r,s5,s15,why:'افزایش حجم در بازه‌ها قابل تأیید نیست'};
+  if(!live||!live.priceToman||!live.bestBidToman||!live.bestAskToman||live.bestAskToman<live.bestBidToman||live.cumulativeVolume==null){return {status:'داده ناکافی',r,live,s5,s15,why:'قیمت آخرین معامله، حجم تجمعی یا دو سمت دفتر سفارش معتبر نیست'};}
+  if(!s5.ready||!s15.ready)return {status:'داده ناکافی',r,live,s5,s15,why:'تاریخچه پیوسته ۵/۱۵ دقیقه‌ای هنوز کامل نیست'};
+  if(s5.volume==null||s15.volume==null||s5.volume<=0||s15.volume<=0)return {status:'داده ناکافی',r,live,s5,s15,why:'افزایش حجم در بازه‌ها قابل تأیید نیست'};
   const spread=live.spreadPercent,imb=live.orderImbalance;
   const checks=[
    [r.trend==='صعودی','روند روزانه صعودی نیست'],
@@ -151,10 +151,10 @@ function evaluateCandidates(d){
    [imb!=null&&imb>=10,'توازن سفارشات کمتر از ۱۰٪ یا نامشخص است']
   ];
   checks.forEach(([ok,why])=>{if(!ok)reasons.push(why)});
-  return {status:reasons.length?'ورود تأیید نشد':'نامزد بررسی',r,s5,s15,why:reasons.length?reasons.join('؛ '):'تمام شروط اولیه برقرار است'};
+  return {status:reasons.length?'ورود تأیید نشد':'نامزد بررسی',r,live,s5,s15,why:reasons.length?reasons.join('؛ '):'تمام شروط اولیه برقرار است'};
  });
  $('#candidateStatus').textContent='بررسی '+out.length+' صندوق برتر · نامزدهای واجد همه شروط: '+out.filter(x=>x.status==='نامزد بررسی').length+' · صرفاً غربالگری آزمایشی';
- $('#candidateRows').innerHTML=out.length?out.map(x=>'<tr><td class="'+(x.status==='نامزد بررسی'?'up':'neutral')+'"><b>'+x.status+'</b></td><td>'+esc(x.r.assetClass||'—')+'</td><td><b>'+esc(x.r.symbol)+'</b></td><td>'+(x.s5?.ready?fa(x.s5.change)+'٪':'—')+'</td><td>'+(x.s15?.ready?fa(x.s15.change)+'٪':'—')+'</td><td>'+(x.r.spreadPercent==null?'—':fa(x.r.spreadPercent)+'٪')+'</td><td>'+(x.r.orderImbalance==null?'—':fa(x.r.orderImbalance)+'٪')+'</td><td>'+esc(x.why)+'</td></tr>').join(''):'<tr><td colspan="8" class="empty">رتبه‌بندی روزانه هنوز دریافت نشده است.</td></tr>';
+ $('#candidateRows').innerHTML=out.length?out.map(x=>'<tr><td class="'+(x.status==='نامزد بررسی'?'up':'neutral')+'"><b>'+x.status+'</b></td><td>'+esc(x.r.assetClass||'—')+'</td><td><b>'+esc(x.r.symbol)+'</b></td><td>'+(x.s5?.ready?fa(x.s5.change)+'٪':'—')+'</td><td>'+(x.s15?.ready?fa(x.s15.change)+'٪':'—')+'</td><td>'+(x.live?.spreadPercent==null?'—':fa(x.live.spreadPercent)+'٪')+'</td><td>'+(x.live?.orderImbalance==null?'—':fa(x.live.orderImbalance)+'٪')+'</td><td>'+esc(x.why)+'</td></tr>').join(''):'<tr><td colspan="8" class="empty">رتبه‌بندی روزانه هنوز دریافت نشده است.</td></tr>';
 }
 async function refreshWatch(){
  try{
