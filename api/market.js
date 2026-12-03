@@ -47,15 +47,7 @@ export default async function handler(req, res) {
       coinEmami: item(current, 'sekee'),
       ounce: current.ons && current.ons.p != null ? Number(current.ons.p) : null,
       physicalGold: [
-        { id: 'gold18', name: 'طلای ۱۸ عیار ۷۵۰', unit: 'گرم', quote: item(current, 'geram18') },
-        { id: 'gold740', name: 'طلای ۱۸ عیار ۷۴۰', unit: 'گرم', quote: item(current, 'gold_740k') },
-        { id: 'gold24', name: 'طلای ۲۴ عیار', unit: 'گرم', quote: item(current, 'geram24') },
-        { id: 'mesghal', name: 'مثقال ۱۷ عیار', unit: 'مثقال', quote: item(current, 'mesghal') },
-        { id: 'coinEmami', name: 'سکه تمام امامی', unit: 'عدد', quote: item(current, 'sekee') },
-        { id: 'coinBahar', name: 'سکه بهار آزادی', unit: 'عدد', quote: item(current, 'sekeb') },
-        { id: 'coinHalf', name: 'نیم‌سکه', unit: 'عدد', quote: item(current, 'nim') },
-        { id: 'coinQuarter', name: 'ربع‌سکه', unit: 'عدد', quote: item(current, 'rob') },
-        { id: 'coinGram', name: 'سکه گرمی', unit: 'عدد', quote: item(current, 'gerami') }
+        { id: 'meltedGold', name: 'مرجع تقریبی طلای آب‌شده (معادل هر گرم ۱۸ عیار)', unit: 'گرم', quote: item(current, 'geram18') }
       ]
     };
     return res.status(200).json({
@@ -65,7 +57,7 @@ export default async function handler(req, res) {
       unit: 'toman',
       observedAt: new Date().toISOString(),
       sourceTimestamp: null,
-      note: 'فید عمومی و غیررسمی TGJU؛ نرخ‌ها شاخص بازارند و قیمت قطعی خرید/فروش فیزیکی فروشنده نیستند. زمان مشاهده سرور است، نه زمان انتشار منبع.',
+      note: 'فید عمومی و غیررسمی TGJU؛ نرخ مرجع طلای ۱۸ عیار فقط شاخص تقریبی برای مقایسه طلای آب‌شده است و قیمت قطعی معامله یا مظنه آب‌شده با عیار مشخص نیست. زمان مشاهده سرور است، نه زمان انتشار منبع.',
       data
     });
   } catch (error) {
