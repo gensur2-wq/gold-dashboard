@@ -22,7 +22,7 @@ function shape(x){
  const bidDepth=levels.reduce((s,z)=>s+(n(z.qmd)||0),0),askDepth=levels.reduce((s,z)=>s+(n(z.qmo)||0),0),depth=bidDepth+askDepth;
  const bp=toman(bid?.pmd),ap=toman(ask?.pmo);
  const spread=bp!=null&&ap!=null&&ap>=bp?((ap-bp)/((ap+bp)/2))*100:null;
- return {symbol:x.lva||'',assetClass:SILVER_TARGETS.has(norm(x.lva))?'نقره':'طلا',insCode:String(x.insCode||''),priceToman:toman(x.pdv),priceSource:x.pdv!=null?'last-trade':null,cumulativeVolume:(Number.isFinite(Number(x.qtj))&&Number(x.qtj)>=0?Number(x.qtj):null),valueToman:n(x.qtc)==null?null:Number((Number(x.qtc)/10).toFixed(0)),bestBidToman:bp,bestAskToman:ap,bidVolume:bid?n(bid.qmd):null,askVolume:ask?n(ask.qmo):null,spreadPercent:spread==null?null:Number(spread.toFixed(4)),bidDepth,askDepth,orderImbalance:depth?Number(((bidDepth-askDepth)/depth*100).toFixed(1)):null,lastTradeTime:x.hEven==null?null:String(x.hEven).padStart(6,'0')};
+ return {symbol:x.lva||'',assetClass:SILVER_TARGETS.has(norm(x.lva))?'نقره':'طلا',insCode:String(x.insCode||''),priceToman:toman(x.pdv),priceSource:x.pdv!=null?'last-trade':null,cumulativeVolume:(x.qtj!=null&&Number.isFinite(Number(x.qtj))&&Number(x.qtj)>=0?Number(x.qtj):null),valueToman:n(x.qtc)==null?null:Number((Number(x.qtc)/10).toFixed(0)),bestBidToman:bp,bestAskToman:ap,bidVolume:bid?n(bid.qmd):null,askVolume:ask?n(ask.qmo):null,spreadPercent:spread==null?null:Number(spread.toFixed(4)),bidDepth,askDepth,orderImbalance:depth?Number(((bidDepth-askDepth)/depth*100).toFixed(1)):null,lastTradeTime:x.hEven==null?null:String(x.hEven).padStart(6,'0')};
 }
 export default async function handler(req,res){
  res.setHeader('Content-Type','application/json; charset=utf-8');
