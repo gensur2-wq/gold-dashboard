@@ -195,10 +195,14 @@ function paperOpen(){
  const entry=rawEntry*(1+slip),stopExec=stop*(1-slip),riskPer=entry-stopExec+entry*fee+stopExec*fee;
  const capital=pnum('capital'),riskBudget=capital*pnum('risk',.5)/100,maxExp=capital*pnum('exposure',80)/100,ledger=readPaper(),open=ledger.filter(t=>t.status==='باز');
  if(open.some(t=>t.symbol===symbol)){ $('#paperStatus').textContent='برای این نماد معامله باز وجود دارد.';return;}
- const used=open.reduce((s,t)=>s+t.qty*t.entryEffective*(1+fee),0),remaining=Math.max(0,maxExp-used);
- const todayLoss=ledger.filter(t=>t.status==='بسته'&&pday(t.closedAt)===pday(now)).reduce((s,t)=>s+Math.min(0,t.netPnl),0);
- if(todayLoss<=-capital*pnum('daily',1.5)/100){$('#paperStatus').textContent='ورود متوقف است: حد زیان روزانه تحقق‌یافته پر شده.';return;}
- const qty=Math.floor(Math.min(riskBudget/riskPer,remaining/(entry*(1+fee))));
+ const used=open.reduce((s,t)=>s+t.qty*t.entryEffective*(1+t.feeRate),0),remaining=Math.max(0,maxExp-used);
+ const openRisk=open.reduce((s,t)=>s+t.qty*(t.entryEffective-t.stop*(1-t.slipRate)+t.entryEffective*t.feeRate+t.stop*(1-t.slipRate)*t.feeRate),0);
+ const remainingRisk=Math.max(0,riskBudget-openRisk);
+ const realizedToday=ledger.filter(t=>t.status==='بسته'&&pday(t.closedAt)===pday(now)).reduce((s,t)=>s+t.netPnl,0);
+ const unrealToday=open.filter(t=>pday(t.openedAt)===pday(now)).reduce((s,t)=>{const q=(latestWatchData?.funds||[]).find(x=>x.symbol===t.symbol);if(!q?.bestBidToman)return s;const ex=q.bestBidToman*(1-t.slipRate);return s+(ex-t.entryEffective)*t.qty-t.entryEffective*t.qty*t.feeRate-ex*t.qty*t.feeRate;},0);
+ if(realizedToday+unrealToday<=-capital*pnum('daily',1.5)/100){$('#paperStatus').textContent='ورود متوقف است: حد زیان روزانه با احتساب سود/زیان باز و بسته فعال شده.';return;}
+ if(remainingRisk<=0){$('#paperStatus').textContent='ورود متوقف است: بودجه ریسک معاملات باز مصرف شده است.';return;}
+ const qty=Math.floor(Math.min(remainingRisk/riskPer,remaining/(entry*(1+fee))));
  if(!Number.isFinite(qty)||qty<1){$('#paperStatus').textContent='با حد ضرر و سقف ریسک، اندازه موقعیت کمتر از یک واحد است.';return;}
  ledger.unshift({id:'P'+now+'-'+Math.random().toString(36).slice(2,7),symbol,assetClass:x.r.assetClass||'',qty,openedAt:now,entryEffective:entry,stop,feeRate:fee,slipRate:slip,status:'باز'});
  savePaper(ledger);renderPaper();$('#paperStatus').textContent='ورود آزمایشی ثبت شد: '+symbol+' · '+fa(qty)+' واحد. هیچ سفارش واقعی ارسال نشد.';
