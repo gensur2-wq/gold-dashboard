@@ -38,7 +38,7 @@ export default async function handler(req,res) {
   if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({ok:false,error:'Method not allowed'});}
   const insCode=String(req.query?.insCode||'');
   const days=Math.max(30,Math.min(250,Number.parseInt(req.query?.days||'120',10)||120));
-  if(!/^\\d{10,22}$/.test(insCode)) return res.status(400).json({ok:false,error:'کد معاملاتی insCode نامعتبر است.'});
+  if(!/^\d{10,22}$/.test(insCode)) return res.status(400).json({ok:false,error:'کد معاملاتی insCode نامعتبر است.'});
   const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),TIMEOUT_MS);
   try {
     const response=await fetch(BASE+encodeURIComponent(insCode)+'/'+days,{signal:controller.signal,headers:{'User-Agent':UA,'Accept':'application/json','Accept-Language':'fa-IR,fa;q=0.9,en;q=0.5'}});
@@ -57,7 +57,7 @@ export default async function handler(req,res) {
       volume:n(x.qTotTran5J),
       trades:n(x.zTotTran),
       valueRial:n(x.qTotCap)
-    })).filter(x=>/^\\d{8}$/.test(x.date)&&x.close!=null).sort((a,b)=>a.date.localeCompare(b.date));
+    })).filter(x=>/^\d{8}$/.test(x.date)&&x.close!=null).sort((a,b)=>a.date.localeCompare(b.date));
     if(rows.length<26) return res.status(200).json({ok:true,source:'TSETMC',insCode,observedAt:new Date().toISOString(),count:rows.length,ready:false,history:rows,note:'برای محاسبه EMA و MACD حداقل ۲۶ روز معتبر لازم است.'});
     const closes=rows.map(x=>x.close), e5=ema(closes,5), e10=ema(closes,10), e20=ema(closes,20), e12=ema(closes,12), e26=ema(closes,26);
     const macd=closes.map((_,i)=>e12[i]!=null&&e26[i]!=null?e12[i]-e26[i]:null);
