@@ -3,7 +3,8 @@
 const MARKET_URL='https://cdn.tsetmc.com/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup=&showTraded=false&withBestLimits=true&hEven=0&RefID=0';
 const HISTORY_URL='https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/';
 const UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
-const GOLD=['عیار','طلا','کهربا','مثقال','گنج','گوهر','زروان','تابش','رزترنج','زر','درخشان','آتش','آلتون','ناب','ریتون','زمرد','جام','جامطلا','زرفام','نفیس','امرالد','گلدا','لیان','زرگر','قیراط','گلدیس','میراث','رزگلد','دفینه','رز','نگینفارس','قلک','گلد','همیان'];
+const GOLD=['عیار','رزترنج','تابش','طلا','کهربا','مثقال','ریتون','جواهر','گنج','گوهر','آتش','زرگر','زر','نفیس','زرفام','امرالد','گلدا','جامطلا','لیان','درخشان','آلتون','زروان','ناب','زمرد','رزگلد','مهرگلد','قیراط','همیان','میراث','درنا','گلدیس','نگینفارس','دفینه','قلکگلد','زریران'];
+const SILVER=['نقران','نقرابی','سیمین','سیلور','نقرین','نقرسا','یاس','نقراط','نقرفام','پلاتا','سیگلو','سیلوا','نقرآمد','آرژان','نقراتی','نقرا','سیان'];
 const norm=s=>String(s||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s‌_-]/g,'').trim();
 const num=v=>{const x=Number(v);return Number.isFinite(x)&&x>0?x:null;};
 function ema(a,p){const k=2/(p+1);let v=null,seed=[];for(const x of a){if(seed.length<p){seed.push(x);if(seed.length===p)v=seed.reduce((s,n)=>s+n,0)/p;}else v=x*k+v*(1-k);}return v;}
@@ -38,7 +39,7 @@ export default async function handler(req,res){
  try{
   const p=await json(MARKET_URL,7000),all=p?.marketwatch||p?.marketWatch||p?.data;
   if(!Array.isArray(all))throw Error('ساختار فید بازار قابل شناسایی نیست');
-  const wanted=new Set(GOLD.map(norm));
+  const wanted=new Set([...GOLD,...SILVER].map(norm));
   const funds=all.filter(x=>wanted.has(norm(x.lva))&&x.insCode).map(x=>{
    const book=Array.isArray(x.blDs)?x.blDs.slice().sort((a,b)=>(Number(a.n)||0)-(Number(b.n)||0)):[];
    const bids=book.filter(z=>num(z.pmd)&&num(z.qmd)),asks=book.filter(z=>num(z.pmo)&&num(z.qmo));
@@ -46,7 +47,7 @@ export default async function handler(req,res){
    const bidDepth=book.reduce((s,z)=>s+(num(z.qmd)||0),0),askDepth=book.reduce((s,z)=>s+(num(z.qmo)||0),0),depth=bidDepth+askDepth;
    const bidT=bid?Number(bid.pmd)/10:null,askT=ask?Number(ask.pmo)/10:null;
    const spread=bidT>0&&askT>0&&askT>=bidT?((askT-bidT)/((askT+bidT)/2))*100:null;
-   return {symbol:x.lva,insCode:String(x.insCode),valueToman:num(x.qtc)?Math.round(Number(x.qtc)/10):0,priceToman:num(x.pdv)?Math.round(Number(x.pdv)/10):(num(x.pcl)?Math.round(Number(x.pcl)/10):null),bestBidToman:bidT,bestAskToman:askT,bidVolume:bid?num(bid.qmd):null,askVolume:ask?num(ask.qmo):null,spreadPercent:spread==null?null:Number(spread.toFixed(3)),bidDepth,askDepth,orderImbalance:depth?Number(((bidDepth-askDepth)/depth*100).toFixed(1)):null};
+   return {symbol:x.lva,assetClass:SILVER.some(s=>norm(s)===norm(x.lva))?'نقره':'طلا',insCode:String(x.insCode),valueToman:num(x.qtc)?Math.round(Number(x.qtc)/10):0,priceToman:num(x.pdv)?Math.round(Number(x.pdv)/10):(num(x.pcl)?Math.round(Number(x.pcl)/10):null),bestBidToman:bidT,bestAskToman:askT,bidVolume:bid?num(bid.qmd):null,askVolume:ask?num(ask.qmo):null,spreadPercent:spread==null?null:Number(spread.toFixed(3)),bidDepth,askDepth,orderImbalance:depth?Number(((bidDepth-askDepth)/depth*100).toFixed(1)):null};
   }).sort((a,b)=>b.valueToman-a.valueToman).slice(0,10);
   const results=[];for(let i=0;i<funds.length;i+=5){const batch=await Promise.allSettled(funds.slice(i,i+5).map(analyse));for(let j=0;j<batch.length;j++){const x=batch[j];if(x.status==='fulfilled')results.push(x.value);else results.push({...funds[i+j],error:x.reason?.message||'دریافت تاریخچه ناموفق'});}}
   const ranked=results.filter(x=>x.score!=null).sort((a,b)=>b.score-a.score).map((x,i)=>{
@@ -55,6 +56,6 @@ export default async function handler(req,res){
    return {...x,rank:i+1,watchStatus};
   });
   const focus=ranked.filter(x=>['رزترنج','تابش','آتش'].includes(norm(x.symbol))).sort((a,b)=>['رزترنج','تابش','آتش'].indexOf(norm(a.symbol))-['رزترنج','تابش','آتش'].indexOf(norm(b.symbol)));
-  return res.status(200).json({ok:true,source:'TSETMC',observedAt:new Date().toISOString(),requested:funds.length,analysed:ranked.length,failed:results.length-ranked.length,focus,ranking:ranked,errors:results.filter(x=>x.error).map(x=>({symbol:x.symbol,error:x.error})),note:'رتبه‌بندی تکنیکال روزانه همراه با snapshot دفتر سفارش، فاصله بهترین خرید/فروش و توازن عمق سفارش‌هاست. این داده‌ها لحظه‌ای‌اند و تاریخچه ۵/۱۵ دقیقه‌ای نیستند؛ watchStatus فقط اولویت رصد را نشان می‌دهد و توصیه خرید یا فروش نیست.'});
+  return res.status(200).json({ok:true,source:'TSETMC',observedAt:new Date().toISOString(),requested:funds.length,analysed:ranked.length,failed:results.length-ranked.length,focus,ranking:ranked,errors:results.filter(x=>x.error).map(x=>({symbol:x.symbol,error:x.error})),note:'رتبه‌بندی ۱۰ صندوق پرمعامله از میان کل صندوق‌های طلا و نقره، همراه با snapshot دفتر سفارش، فاصله بهترین خرید/فروش و توازن عمق سفارش‌هاست. این داده‌ها لحظه‌ای‌اند و تاریخچه ۵/۱۵ دقیقه‌ای نیستند؛ watchStatus فقط اولویت رصد را نشان می‌دهد و توصیه خرید یا فروش نیست.'});
  }catch(e){return res.status(502).json({ok:false,source:'TSETMC',observedAt:new Date().toISOString(),error:e.message||'خطا در تحلیل صندوق‌ها'});}
 }
