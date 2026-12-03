@@ -39,9 +39,22 @@ export default async function handler(req,res){
   const p=await json(MARKET_URL,7000),all=p?.marketwatch||p?.marketWatch||p?.data;
   if(!Array.isArray(all))throw Error('ساختار فید بازار قابل شناسایی نیست');
   const wanted=new Set(GOLD.map(norm));
-  const funds=all.filter(x=>wanted.has(norm(x.lva))&&x.insCode).map(x=>({symbol:x.lva,insCode:String(x.insCode),valueToman:num(x.qtc)?Math.round(Number(x.qtc)/10):0,priceToman:num(x.pcl)?Math.round(Number(x.pcl)/10):null})).sort((a,b)=>b.valueToman-a.valueToman).slice(0,10);
+  const funds=all.filter(x=>wanted.has(norm(x.lva))&&x.insCode).map(x=>{
+   const book=Array.isArray(x.blDs)?x.blDs.slice().sort((a,b)=>(Number(a.n)||0)-(Number(b.n)||0)):[];
+   const bids=book.filter(z=>num(z.pmd)&&num(z.qmd)),asks=book.filter(z=>num(z.pmo)&&num(z.qmo));
+   const bid=bids[0]||null,ask=asks[0]||null;
+   const bidDepth=book.reduce((s,z)=>s+(num(z.qmd)||0),0),askDepth=book.reduce((s,z)=>s+(num(z.qmo)||0),0),depth=bidDepth+askDepth;
+   const bidT=bid?Number(bid.pmd)/10:null,askT=ask?Number(ask.pmo)/10:null;
+   const spread=bidT>0&&askT>0&&askT>=bidT?((askT-bidT)/((askT+bidT)/2))*100:null;
+   return {symbol:x.lva,insCode:String(x.insCode),valueToman:num(x.qtc)?Math.round(Number(x.qtc)/10):0,priceToman:num(x.pdv)?Math.round(Number(x.pdv)/10):(num(x.pcl)?Math.round(Number(x.pcl)/10):null),bestBidToman:bidT,bestAskToman:askT,bidVolume:bid?num(bid.qmd):null,askVolume:ask?num(ask.qmo):null,spreadPercent:spread==null?null:Number(spread.toFixed(3)),bidDepth,askDepth,orderImbalance:depth?Number(((bidDepth-askDepth)/depth*100).toFixed(1)):null};
+  }).sort((a,b)=>b.valueToman-a.valueToman).slice(0,10);
   const results=[];for(let i=0;i<funds.length;i+=5){const batch=await Promise.allSettled(funds.slice(i,i+5).map(analyse));for(let j=0;j<batch.length;j++){const x=batch[j];if(x.status==='fulfilled')results.push(x.value);else results.push({...funds[i+j],error:x.reason?.message||'دریافت تاریخچه ناموفق'});}}
-  const ranked=results.filter(x=>x.score!=null).sort((a,b)=>b.score-a.score).map((x,i)=>({...x,rank:i+1}));
-  return res.status(200).json({ok:true,source:'TSETMC',observedAt:new Date().toISOString(),requested:funds.length,analysed:ranked.length,failed:results.length-ranked.length,ranking:ranked,errors:results.filter(x=>x.error).map(x=>({symbol:x.symbol,error:x.error})),note:'رتبه‌بندی تحلیلی آزمایشی بر پایه EMA، RSI، MACD، حجم و تغییر روزانه است؛ فقط ۱۰ صندوق با بیشترین ارزش معاملات بررسی می‌شوند. توصیه خرید یا فروش نیست.'});
+  const ranked=results.filter(x=>x.score!=null).sort((a,b)=>b.score-a.score).map((x,i)=>{
+   const spread=x.spreadPercent,imb=x.orderImbalance,liquid=spread!=null&&spread<=0.20,bookSupport=imb!=null&&imb>=10;
+   const watchStatus=x.trend==='صعودی'&&liquid&&bookSupport&&x.volumeRatio!=null&&x.volumeRatio>=1.2?'رصد اولویت‌دار':x.trend==='صعودی'&&spread!=null&&spread<=0.40?'رصد':'صبر';
+   return {...x,rank:i+1,watchStatus};
+  });
+  const focus=ranked.filter(x=>['رزترنج','تابش','آتش'].includes(norm(x.symbol))).sort((a,b)=>['رزترنج','تابش','آتش'].indexOf(norm(a.symbol))-['رزترنج','تابش','آتش'].indexOf(norm(b.symbol)));
+  return res.status(200).json({ok:true,source:'TSETMC',observedAt:new Date().toISOString(),requested:funds.length,analysed:ranked.length,failed:results.length-ranked.length,focus,ranking:ranked,errors:results.filter(x=>x.error).map(x=>({symbol:x.symbol,error:x.error})),note:'رتبه‌بندی تکنیکال روزانه همراه با snapshot دفتر سفارش، فاصله بهترین خرید/فروش و توازن عمق سفارش‌هاست. این داده‌ها لحظه‌ای‌اند و تاریخچه ۵/۱۵ دقیقه‌ای نیستند؛ watchStatus فقط اولویت رصد را نشان می‌دهد و توصیه خرید یا فروش نیست.'});
  }catch(e){return res.status(502).json({ok:false,source:'TSETMC',observedAt:new Date().toISOString(),error:e.message||'خطا در تحلیل صندوق‌ها'});}
 }
