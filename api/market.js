@@ -49,11 +49,13 @@ export default async function handler(req, res) {
       const c2 = new AbortController();
       const t2 = setTimeout(() => c2.abort(), TIMEOUT_MS);
       try {
+        const talasanjKey = String(process.env.TALASANJ_KEY || '').trim();
         const mr = await fetch(TALASANJ_URL, {
           signal: c2.signal,
           headers: {
             'Accept': 'application/json',
-            'Authorization': 'Bearer ' + process.env.TALASANJ_KEY,
+            'Authorization': 'Bearer ' + talasanjKey,
+            'X-API-Key': talasanjKey,
             'X-Client-Name': 'GoldDashboard',
             'X-Client-Url': 'https://gold-dashboard-lemon.vercel.app/'
           }
