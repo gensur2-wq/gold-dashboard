@@ -6,7 +6,7 @@ const GOLD_TARGETS=new Set([
  'عیار','رزترنج','تابش','طلا','کهربا','مثقال','ریتون','جواهر','گنج','گوهر',
  'آتش','زرگر','زر','نفیس','زرفام','امرالد','گلدا','جامطلا','لیان','درخشان',
  'آلتون','زروان','ناب','زمرد','رزگلد','مهرگلد','قیراط','همیان','میراث',
- 'درنا','گلدیس','نگینفارس','دفینه','قلکگلد','زریران'
+ 'درنا','گلدیس','نگینفارس','دفینه','قلکگلد','زریران','زرین','نورامین'
 ].map(norm));
 const SILVER_TARGETS=new Set([
  'نقران','نقرابی','سیمین','سیلور','نقرین','نقرسا','یاس','نقراط','نقرفام',
@@ -38,7 +38,7 @@ export default async function handler(req,res){
   const p=await r.json(),rows=p?.marketwatch||p?.marketWatch||p?.data;
   if(!Array.isArray(rows))throw Error('ساختار فید بازار قابل شناسایی نیست');
   const funds=rows.filter(x=>(GOLD_TARGETS.has(norm(x.lva))||SILVER_TARGETS.has(norm(x.lva)))&&x.insCode).map(shape);
-  return res.status(200).json({ok:true,source:'TSETMC',observedAt:new Date().toISOString(),intervalSeconds:10,count:funds.length,universeSize:52,goldCount:35,silverCount:17,funds,note:'هر ۱۰ ثانیه snapshot واقعی دفتر سفارش و قیمت دریافت می‌شود. کندل‌های ۵ و ۱۵ دقیقه‌ای فقط از زمان بازبودن داشبورد و با انباشت نمونه‌ها ساخته می‌شوند.'});
+  return res.status(200).json({ok:true,source:'TSETMC',observedAt:new Date().toISOString(),intervalSeconds:10,count:funds.length,universeSize:GOLD_TARGETS.size+SILVER_TARGETS.size,goldCount:GOLD_TARGETS.size,silverCount:SILVER_TARGETS.size,funds,note:'هر ۱۰ ثانیه snapshot واقعی دفتر سفارش و قیمت دریافت می‌شود. کندل‌های ۵ و ۱۵ دقیقه‌ای فقط از زمان بازبودن داشبورد و با انباشت نمونه‌ها ساخته می‌شوند.'});
  }catch(e){return res.status(502).json({ok:false,source:'TSETMC',observedAt:new Date().toISOString(),error:e.name==='AbortError'?'مهلت اتصال به TSETMC تمام شد':(e.message||'خطا در دریافت داده')});}
  finally{clearTimeout(timer);}
 }
