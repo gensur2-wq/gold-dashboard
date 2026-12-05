@@ -147,6 +147,7 @@ function renderWatch(d){
  const ready15=(d.funds||[]).filter(x=>{const k=x.symbol.replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s‌_-]/g,'');return windowStats(store[k]||[],15,now).ready}).length;
  $('#watchStatus').textContent='اتصال زنده برقرار · نمونه جدید هر ۱۰ ثانیه · بازه کامل ۵ دقیقه‌ای: '+ready5+'/'+(d.funds||[]).length+' · بازه کامل ۱۵ دقیقه‌ای: '+ready15+'/'+(d.funds||[]).length;
  $('#watchUpdated').textContent='آخرین snapshot: '+new Date(now).toLocaleTimeString('fa-IR')+' · داده‌های ۵/۱۵ دقیقه‌ای فقط از زمان بازبودن داشبورد جمع‌آوری می‌شوند.';
+ evaluateCandidates(d);
 }
 $('#watchExport').addEventListener('click',()=>{
  const store=readWatchStore(),funds=Array.isArray(latestWatchData?.funds)?latestWatchData.funds:[];
