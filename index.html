@@ -274,7 +274,8 @@ function renderPaper(){
  $('#paperSummary').textContent='باز: '+open.length+' · بسته: '+closed.length+' · سود/زیان تحقق‌یافته: '+money(realized)+' تومان · تحقق‌نیافته: '+money(unreal)+' تومان · کارمزد '+fa(pnum('paperFee',.12))+'٪ و لغزش '+fa(pnum('paperSlip',.05))+'٪ هر سمت. داده‌ها محلی‌اند.';
 }
 function updatePaperCandidates(){const el=$('#paperSymbol'),old=el.value,eligible=[...latestCandidates.values()].filter(x=>x.status==='نامزد بررسی');el.innerHTML=eligible.length?eligible.map(x=>'<option value="'+esc(x.r.symbol)+'">'+esc(x.r.symbol)+' · '+esc(x.r.assetClass||'')+'</option>').join(''):'<option value="">فعلاً نامزد واجد شرایط وجود ندارد</option>';if(eligible.some(x=>x.r.symbol===old))el.value=old;}
-$('#paperOpen').addEventListener('click',paperOpen);\n$('#physicalCalc').addEventListener('click',calcPhysical);
+$('#paperOpen').addEventListener('click',paperOpen);
+$('#physicalCalc').addEventListener('click',calcPhysical);
 $('#paperExport').addEventListener('click',()=>{
  const rows=readPaper(),head=['نماد','گروه','تعداد','زمان ورود','ورود مؤثر','حد ضرر','زمان خروج','خروج مؤثر','کارمزد هر سمت','لغزش هر سمت','وضعیت','سود/زیان خالص'];
  const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
