@@ -165,32 +165,54 @@ $('#watchExport').addEventListener('click',()=>{
 function evaluateCandidates(d){
  const ranks=Array.isArray(latestRankData?.ranking)?latestRankData.ranking:[];
  const funds=Array.isArray(d?.funds)?d.funds:[];
- const normKey=s=>String(s||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s‌_-]/g,'');
- const now=Date.parse(d?.observedAt)||Date.now(),store=readWatchStore(),rankAge=Date.now()-(Date.parse(latestRankData?.observedAt)||0);
- const bySymbol=new Map(funds.map(x=>[normKey(x.symbol),x]));
- const out=ranks.slice().sort((a,b)=>(b.valueToman||0)-(a.valueToman||0)).map(r=>{
-  const live=bySymbol.get(normKey(r.symbol)),pts=store[normKey(r.symbol)]||[];
-  const s5=windowStats(pts,5,now),s15=windowStats(pts,15,now),reasons=[];
-  if(!live||!live.priceToman||!live.bestBidToman||!live.bestAskToman||live.bestAskToman<live.bestBidToman||live.cumulativeVolume==null){return {status:'داده ناکافی',r,live,s5,s15,why:'قیمت آخرین معامله، حجم تجمعی یا دو سمت دفتر سفارش معتبر نیست'};}
-  if(!s5.ready||!s15.ready)return {status:'داده ناکافی',r,live,s5,s15,why:'تاریخچه پیوسته ۵/۱۵ دقیقه‌ای هنوز کامل نیست'};
-  if(s5.volume==null||s15.volume==null||s5.volume<=0||s15.volume<=0)return {status:'داده ناکافی',r,live,s5,s15,why:'افزایش حجم در بازه‌ها قابل تأیید نیست'};
-  const spread=live.spreadPercent,imb=live.orderImbalance;
+ const key=s=>String(s||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\\s‌_-]/g,'');
+ const now=Date.parse(d?.observedAt)||Date.now(),store=readWatchStore();
+ const snapAge=Date.now()-now,rankAge=Date.now()-(Date.parse(latestRankData?.observedAt)||0);
+ const bySymbol=new Map(funds.map(x=>[key(x.symbol),x]));
+ const fee=.0012,slip=.0005, candidates=[];
+ for(const r of ranks){
+  const live=bySymbol.get(key(r.symbol)),pts=store[key(r.symbol)]||[];
+  const s5=windowStats(pts,5,now),s15=windowStats(pts,15,now);
+  if(!live||!live.bestAskToman||!live.bestBidToman||live.bestAskToman<live.bestBidToman||!s5.ready||!s15.ready)continue;
+  const entry=Number(live.bestAskToman),stop=Number(s5.low);
+  if(!(stop>0&&stop<entry))continue;
+  const riskPct=(entry-stop)/entry*100;
+  const target=entry+2*(entry-stop);
+  const entryEff=entry*(1+slip)*(1+fee);
+  const stopEff=stop*(1-slip)*(1-fee);
+  const targetEff=target*(1-slip)*(1-fee);
+  const riskNet=entryEff-stopEff,rewardNet=targetEff-entryEff,rr=rewardNet/riskNet;
   const checks=[
-   [r.trend==='صعودی','روند روزانه صعودی نیست'],
-   [r.rsi14!=null&&r.rsi14>=45&&r.rsi14<=65,'RSI خارج از محدوده ۴۵ تا ۶۵'],
-   [r.macdPositive===true,'MACD تأیید مثبت نمی‌دهد'],
-   [r.volumeRatio!=null&&r.volumeRatio>=1.2,'حجم روزانه کمتر از ۱٫۲ برابر میانگین است'],
-   [s5.change>0,'بازده ۵ دقیقه مثبت نیست'],
-   [s15.change>0,'بازده ۱۵ دقیقه مثبت نیست'],
-   [spread!=null&&spread<=0.20,'اسپرد بیشتر از ۰٫۲۰٪ یا نامشخص است'],
-   [imb!=null&&imb>=10,'توازن سفارشات کمتر از ۱۰٪ یا نامشخص است']
+   snapAge<=30000,rankAge<=300000,
+   r.trend==='صعودی',r.rsi14>=45&&r.rsi14<=65,r.macdPositive===true,
+   r.volumeRatio!=null&&r.volumeRatio>=1.2,
+   s5.change>0&&s15.change>0,s5.volume>0&&s15.volume>0,
+   live.spreadPercent!=null&&live.spreadPercent<=.20,
+   live.orderImbalance!=null&&live.orderImbalance>=10,
+   riskPct>0&&riskPct<=1.2,rr>=1.5
   ];
-  checks.forEach(([ok,why])=>{if(!ok)reasons.push(why)});
-  return {status:reasons.length?'ورود تأیید نشد':'نامزد بررسی',r,live,s5,s15,why:reasons.length?reasons.join('؛ '):'تمام شروط اولیه برقرار است'};
- });
- latestCandidates=new Map(out.map(x=>[x.r.symbol,x]));updatePaperCandidates();renderPaper();
- $('#signalOutput').textContent='بدون سیگنال'; $('#candidateStatus').textContent='صندوق‌های بررسی‌شده: '+out.length+' · نامزدهای اولیه: '+out.filter(x=>x.status==='نامزد بررسی').length+'؛ این غربالگری هنوز حد ضرر/هدف و تأیید اجرای سفارش ندارد.';
- $('#candidateRows').innerHTML=out.length?out.map(x=>'<tr><td class="'+(x.status==='نامزد بررسی'?'up':'neutral')+'"><b>'+x.status+'</b></td><td>'+esc(x.r.assetClass||'—')+'</td><td><b>'+esc(x.r.symbol)+'</b></td><td>'+(x.s5?.ready?fa(x.s5.change)+'٪':'—')+'</td><td>'+(x.s15?.ready?fa(x.s15.change)+'٪':'—')+'</td><td>'+(x.live?.spreadPercent==null?'—':fa(x.live.spreadPercent)+'٪')+'</td><td>'+(x.live?.orderImbalance==null?'—':fa(x.live.orderImbalance)+'٪')+'</td><td>'+esc(x.why)+'</td></tr>').join(''):'<tr><td colspan="8" class="empty">رتبه‌بندی روزانه هنوز دریافت نشده است.</td></tr>';
+  if(checks.every(Boolean))candidates.push({symbol:r.symbol,assetClass:r.assetClass,entry,stop,target,rr,spread:live.spreadPercent,observedAt:now});
+ }
+ const ledger=readPaper(),open=ledger.filter(t=>t.status==='باز');
+ const exits=[];
+ for(const t of open){
+  const live=bySymbol.get(key(t.symbol));if(!live)continue;
+  const bid=Number(live.bestBidToman||0);
+  if(bid>0&&(bid<=t.stop||bid>=t.target)){exits.push({symbol:t.symbol,reason:bid<=t.stop?'حد ضرر':'هدف سود',bid});}
+ }
+ if(exits.length){
+  const x=exits[0];$('#signalOutput').textContent='فروش | '+x.symbol+' | '+x.reason+' | قیمت خرید بازار: '+money(x.bid)+' تومان';
+  $('#candidateStatus').textContent='سیگنال خروج بر اساس دفتر سفارش زنده؛ پیش از اقدام، قیمت قابل اجرا را در مفید کنترل کن.';
+ }else if(candidates.length){
+  const x=candidates[0];
+  $('#signalOutput').textContent='خرید | '+x.symbol+' | ورود: '+money(x.entry)+' | حد ضرر: '+money(x.stop)+' | هدف: '+money(x.target)+' تومان';
+  $('#candidateStatus').textContent='سیگنال مشروط؛ هزینه رفت‌وبرگشت، لغزش و نسبت سود به زیان لحاظ شده‌اند. اجرای سفارش خودکار نیست.';
+ }else{
+  $('#signalOutput').textContent='بدون سیگنال';
+  $('#candidateStatus').textContent='شرایط ورود کامل نیست یا داده/تاریخچه به‌روز و کافی نیست.';
+ }
+ latestCandidates=new Map(candidates.map(x=>[x.symbol,{status:'نامزد بررسی',r:x,live:bySymbol.get(key(x.symbol)),s5:null,s15:null}]));
+ updatePaperCandidates();renderPaper();
 }
 async function refreshWatch(){
  try{
