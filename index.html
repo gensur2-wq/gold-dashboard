@@ -196,6 +196,7 @@ function evaluateCandidates(d){
  }
  const ledger=readPaper(),open=ledger.filter(t=>t.status==='باز');
  const exits=[];
+ const eligibleCandidates=candidates.filter(x=>!open.some(t=>t.symbol===x.symbol));
  for(const t of open){
   const live=bySymbol.get(key(t.symbol));if(!live)continue;
   const bid=Number(live.bestBidToman||0);
@@ -204,15 +205,15 @@ function evaluateCandidates(d){
  if(exits.length){
   const x=exits[0];$('#signalOutput').textContent='فروش | '+x.symbol+' | '+x.reason+' | قیمت خرید بازار: '+money(x.bid)+' تومان';
   $('#candidateStatus').textContent='سیگنال خروج بر اساس دفتر سفارش زنده؛ پیش از اقدام، قیمت قابل اجرا را در مفید کنترل کن.';
- }else if(candidates.length){
-  const x=candidates[0];
+ }else if(eligibleCandidates.length){
+  const x=eligibleCandidates[0];
   $('#signalOutput').textContent='خرید | '+x.symbol+' | ورود: '+money(x.entry)+' | حد ضرر: '+money(x.stop)+' | هدف: '+money(x.target)+' تومان';
   $('#candidateStatus').textContent='سیگنال مشروط؛ هزینه رفت‌وبرگشت، لغزش و نسبت سود به زیان لحاظ شده‌اند. اجرای سفارش خودکار نیست.';
  }else{
   $('#signalOutput').textContent='بدون سیگنال';
   $('#candidateStatus').textContent='شرایط ورود کامل نیست یا داده/تاریخچه به‌روز و کافی نیست.';
  }
- latestCandidates=new Map(candidates.map(x=>[x.symbol,{status:'نامزد بررسی',r:x,live:bySymbol.get(key(x.symbol)),s5:null,s15:null}]));
+ latestCandidates=new Map(eligibleCandidates.map(x=>[x.symbol,{status:'نامزد بررسی',r:x,live:bySymbol.get(key(x.symbol)),s5:null,s15:null}]));
  updatePaperCandidates();renderPaper();
 }
 async function refreshWatch(){
