@@ -203,12 +203,18 @@ function evaluateCandidates(d){
   if(bid>0&&(bid<=t.stop||bid>=t.target)){exits.push({symbol:t.symbol,reason:bid<=t.stop?'حد ضرر':'هدف سود',bid});}
  }
  if(exits.length){
-  const x=exits[0];$('#signalOutput').textContent='فروش | '+x.symbol+' | '+x.reason+' | قیمت خرید بازار: '+money(x.bid)+' تومان';
-  $('#candidateStatus').textContent='سیگنال خروج بر اساس دفتر سفارش زنده؛ پیش از اقدام، قیمت قابل اجرا را در مفید کنترل کن.';
+  const ledgerNow=readPaper();
+  for(const x of exits){
+   const t=ledgerNow.find(z=>z.status==='باز'&&z.symbol===x.symbol);if(!t)continue;
+   const exit=x.bid*(1-t.slipRate);t.closedAt=now;t.exitEffective=exit;t.netPnl=(exit-t.entryEffective)*t.qty-t.entryEffective*t.qty*t.feeRate-exit*t.qty*t.feeRate;t.status='بسته';t.closeReason=x.reason;
+  }
+  savePaper(ledgerNow);renderPaper();
+  const x=exits[0];$('#signalOutput').textContent='فروش آزمایشی | '+x.symbol+' | '+x.reason+' | بهترین خرید: '+money(x.bid)+' تومان';
+  $('#candidateStatus').textContent='خروج خودکار فقط در دفتر معاملات آزمایشی ثبت شد؛ این پیام توصیه یا سفارش واقعی نیست.';
  }else if(eligibleCandidates.length){
   const x=eligibleCandidates[0];
-  $('#signalOutput').textContent='خرید | '+x.symbol+' | ورود: '+money(x.entry)+' | حد ضرر: '+money(x.stop)+' | هدف: '+money(x.target)+' تومان';
-  $('#candidateStatus').textContent='سیگنال مشروط؛ هزینه رفت‌وبرگشت، لغزش و نسبت سود به زیان لحاظ شده‌اند. اجرای سفارش خودکار نیست.';
+  $('#signalOutput').textContent='نامزد خرید آزمایشی | '+x.symbol+' | ورود فرضی: '+money(x.entry)+' | حد ضرر: '+money(x.stop)+' | هدف: '+money(x.target)+' تومان';
+  $('#candidateStatus').textContent='صرفاً نامزد الگوریتمی برای ثبت آزمایشی؛ راهبرد هنوز بک‌تست و اعتبارسنجی نشده و نباید مبنای سفارش واقعی باشد.';
  }else{
   $('#signalOutput').textContent='بدون سیگنال';
   $('#candidateStatus').textContent='شرایط ورود کامل نیست یا داده/تاریخچه به‌روز و کافی نیست.';
