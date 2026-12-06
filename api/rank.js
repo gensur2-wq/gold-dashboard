@@ -13,8 +13,13 @@ async function json(url,ms=6500){const c=new AbortController(),t=setTimeout(()=>
 async function analyse(f){
  const p=await json(HISTORY_URL+encodeURIComponent(f.insCode)+'/120');
  const raw=p?.closingPriceDaily;if(!Array.isArray(raw))throw Error('ساختار تاریخچه نامعتبر');
- const rows=raw.map(x=>({date:String(x.dEven||''),close:num(x.pClosing),volume:num(x.qTotTran5J)})).filter(x=>/^\d{8}$/.test(x.date)&&x.close).sort((a,b)=>a.date.localeCompare(b.date));
- if(rows.length<35)throw Error('تاریخچه کافی نیست');
+ let rows=raw.map(x=>({date:String(x.dEven||''),close:num(x.pClosing),volume:num(x.qTotTran5J)})).filter(x=>/^\d{8}$/.test(x.date)&&x.close).sort((a,b)=>a.date.localeCompare(b.date));
+ // TSETMC may update today's daily bar intraday. Exclude its partial volume until after Tehran close.
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+ const part=k=>parts.find(x=>x.type===k)?.value||'00';
+ const today=part('year')+part('month')+part('day'),tehranMinutes=Number(part('hour'))*60+Number(part('minute'));
+ if(tehranMinutes<17*60+5)rows=rows.filter(x=>x.date!==today);
+ if(rows.length<35)throw Error('تاریخچه کامل کافی نیست');
  const c=rows.map(x=>x.close),last=rows.at(-1),prev=rows.at(-2);
  const e5=ema(c.slice(-40),5),e10=ema(c.slice(-40),10),e20=ema(c.slice(-40),20);
  const e12=ema(c.slice(-60),12),e26=ema(c.slice(-60),26);
@@ -56,6 +61,6 @@ export default async function handler(req,res){
    return {...x,rank:i+1,watchStatus};
   });
   const focus=ranked.filter(x=>['رزترنج','تابش','آتش'].includes(norm(x.symbol))).sort((a,b)=>['رزترنج','تابش','آتش'].indexOf(norm(a.symbol))-['رزترنج','تابش','آتش'].indexOf(norm(b.symbol)));
-  return res.status(200).json({ok:true,source:'TSETMC',observedAt:new Date().toISOString(),requested:funds.length,analysed:ranked.length,failed:results.length-ranked.length,focus,ranking:ranked,errors:results.filter(x=>x.error).map(x=>({symbol:x.symbol,error:x.error})),note:'رتبه‌بندی ۱۰ صندوق پرمعامله از میان کل صندوق‌های طلا و نقره، همراه با snapshot دفتر سفارش، فاصله بهترین خرید/فروش و توازن عمق سفارش‌هاست. این داده‌ها لحظه‌ای‌اند و تاریخچه ۵/۱۵ دقیقه‌ای نیستند؛ watchStatus فقط اولویت رصد را نشان می‌دهد و توصیه خرید یا فروش نیست.'});
+  return res.status(200).json({ok:true,source:'TSETMC',observedAt:new Date().toISOString(),requested:funds.length,analysed:ranked.length,failed:results.length-ranked.length,focus,ranking:ranked,errors:results.filter(x=>x.error).map(x=>({symbol:x.symbol,error:x.error})),note:'رتبه‌بندی ۱۰ صندوق پرمعامله از میان فهرست نمادهای پیکربندی‌شده؛ شاخص‌های روزانه فقط از کندل‌های کامل‌شده محاسبه می‌شوند تا حجم ناقص روز جاری با روزهای کامل مقایسه نشود. snapshot دفتر سفارش لحظه‌ای است؛ watchStatus فقط اولویت رصد است و توصیه خرید یا فروش نیست.'});
  }catch(e){return res.status(502).json({ok:false,source:'TSETMC',observedAt:new Date().toISOString(),error:e.message||'خطا در تحلیل صندوق‌ها'});}
 }
