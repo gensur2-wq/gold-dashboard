@@ -3,7 +3,8 @@
 // Optional: SMOKE_MAX_AGE_SECONDS=900 node scripts/smoke.mjs
 import assert from 'node:assert/strict';
 
-const base = (process.argv[2] || process.env.BASE_URL || 'https://gold-dashboard-lemon.vercel.app').replace(/\\/$/, '');
+const rawBase = process.argv[2] || process.env.BASE_URL || 'https://gold-dashboard-lemon.vercel.app';
+const base = rawBase.endsWith('/') ? rawBase.slice(0, -1) : rawBase;
 const maxAge = Number(process.env.SMOKE_MAX_AGE_SECONDS || 900);
 const routes = ['/api/market', '/api/funds', '/api/watch', '/api/rank'];
 const report = [];
