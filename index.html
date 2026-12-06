@@ -47,7 +47,7 @@
 </section>
 <h2 class="section-title">وضعیت سیگنال صندوق‌های طلا و نقره</h2>
 <section class="two">
-<div class="notice"><strong>موتور سیگنال هنوز فعال نیست</strong><p>برای صدور سیگنال خرید، فروش یا صبر باید قیمت و حجم معاملات صندوق‌ها، NAV معتبر و تاریخچه قابل اتکا دریافت شود. تا زمان اتصال و اعتبارسنجی این داده‌ها، هیچ سیگنال ساختگی نمایش داده نمی‌شود.</p></div>
+<div class="notice"><strong>هنوز سیگنال تأییدشده صادر نمی‌شود</strong><p>داده‌های قیمت، حجم، دفتر سفارش و تاریخچه در حال پایش‌اند؛ اما NAV با زمان معتبر و تاریخچه مستقل کافی برای تأیید راهبرد در دسترس نیست. خروجی الگوریتم، در صورت تشکیل شرایط، فقط نامزد معامله آزمایشی است و سیگنال واقعی محسوب نمی‌شود.</p></div>
 <div class="card"><div class="label">وضعیت داده صندوق‌ها</div><div style="font-size:19px;margin:8px 0" id="fundStatus">در انتظار دریافت از TSETMC</div><div class="muted" id="fundNote">فید بازار، قیمت‌ها، حجم، ارزش، سفارش‌های خرید و فروش و NAV را بررسی می‌کند. در صورت محدودیت دسترسی، خطا نمایش داده می‌شود.</div></div>
 </section>
 <h2 class="section-title">رصد زنده همه صندوق‌های طلا و نقره</h2>
@@ -200,13 +200,15 @@ function evaluateCandidates(d){
  for(const t of open){
   const live=bySymbol.get(key(t.symbol));if(!live)continue;
   const bid=Number(live.bestBidToman||0);
-  if(bid>0&&(bid<=t.stop||bid>=t.target)){exits.push({symbol:t.symbol,reason:bid<=t.stop?'حد ضرر':'هدف سود',bid});}
+  if(bid>0&&Number.isFinite(Number(t.stop))&&Number.isFinite(Number(t.target))&&(bid<=Number(t.stop)||bid>=Number(t.target))){exits.push({id:t.id,symbol:t.symbol,reason:bid<=Number(t.stop)?'حد ضرر':'هدف سود',bid});}
  }
  if(exits.length){
   const ledgerNow=readPaper();
   for(const x of exits){
-   const t=ledgerNow.find(z=>z.status==='باز'&&z.symbol===x.symbol);if(!t)continue;
-   const exit=x.bid*(1-t.slipRate);t.closedAt=now;t.exitEffective=exit;t.netPnl=(exit-t.entryEffective)*t.qty-t.entryEffective*t.qty*t.feeRate-exit*t.qty*t.feeRate;t.status='بسته';t.closeReason=x.reason;
+   const t=ledgerNow.find(z=>z.status==='باز'&&z.id===x.id);if(!t)continue;
+   const slip=Number.isFinite(Number(t.slipRate))?Number(t.slipRate):0,fee=Number.isFinite(Number(t.feeRate))?Number(t.feeRate):0,entry=Number(t.entryEffective),qty=Number(t.qty);
+   if(!(entry>0&&qty>0))continue;
+   const exit=x.bid*(1-slip);t.closedAt=now;t.exitEffective=exit;t.netPnl=(exit-entry)*qty-entry*qty*fee-exit*qty*fee;t.status='بسته';t.closeReason=x.reason;
   }
   savePaper(ledgerNow);renderPaper();
   const x=exits[0];$('#signalOutput').textContent='فروش آزمایشی | '+x.symbol+' | '+x.reason+' | بهترین خرید: '+money(x.bid)+' تومان';
@@ -261,7 +263,8 @@ function paperOpen(){
  if(remainingRisk<=0){$('#paperStatus').textContent='ورود متوقف است: بودجه ریسک معاملات باز مصرف شده است.';return;}
  const qty=Math.floor(Math.min(remainingRisk/riskPer,remaining/(entry*(1+fee))));
  if(!Number.isFinite(qty)||qty<1){$('#paperStatus').textContent='با حد ضرر و سقف ریسک، اندازه موقعیت کمتر از یک واحد است.';return;}
- ledger.unshift({id:'P'+now+'-'+Math.random().toString(36).slice(2,7),symbol,assetClass:x.r.assetClass||'',qty,openedAt:now,entryEffective:entry,stop,target:Number(x.r.target)||entry+2*(entry-stop),feeRate:fee,slipRate:slip,status:'باز'});
+ const target=rawEntry+2*(rawEntry-stop);
+ ledger.unshift({id:'P'+now+'-'+Math.random().toString(36).slice(2,7),symbol,assetClass:x.r.assetClass||'',qty,openedAt:now,entryEffective:entry,stop,target,feeRate:fee,slipRate:slip,status:'باز'});
  savePaper(ledger);renderPaper();$('#paperStatus').textContent='ورود آزمایشی ثبت شد: '+symbol+' · '+fa(qty)+' واحد. هیچ سفارش واقعی ارسال نشد.';
 }
 function paperClose(id){
