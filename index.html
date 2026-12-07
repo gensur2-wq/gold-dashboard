@@ -167,8 +167,9 @@ function evaluateCandidates(d){
  const ranks=Array.isArray(latestRankData?.ranking)?latestRankData.ranking:[];
  const funds=Array.isArray(d?.funds)?d.funds:[];
  const key=s=>String(s||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\\s‌_-]/g,'');
- const now=Date.parse(d?.observedAt)||Date.now(),store=readWatchStore();
- const snapAge=Date.now()-now,rankAge=Date.now()-(Date.parse(latestRankData?.observedAt)||0);
+ const parsedNow=Date.parse(d?.observedAt),parsedRank=Date.parse(latestRankData?.observedAt);
+ const now=Number.isFinite(parsedNow)?parsedNow:0,store=readWatchStore();
+ const snapAge=Date.now()-now,rankAge=Date.now()-(Number.isFinite(parsedRank)?parsedRank:0);
  const bySymbol=new Map(funds.map(x=>[key(x.symbol),x]));
  const fee=.0012,slip=.0005, candidates=[];
  for(const r of ranks){
@@ -184,7 +185,7 @@ function evaluateCandidates(d){
   const targetEff=target*(1-slip)*(1-fee);
   const riskNet=entryEff-stopEff,rewardNet=targetEff-entryEff,rr=rewardNet/riskNet;
   const checks=[
-   snapAge<=30000,rankAge<=300000,
+   now>0&&parsedRank>0&&snapAge>=0&&snapAge<=30000&&rankAge>=0&&rankAge<=300000,
    r.trend==='صعودی',r.rsi14>=45&&r.rsi14<=65,r.macdPositive===true,
    r.volumeRatio!=null&&r.volumeRatio>=1.2,
    s5.change>0&&s15.change>0,s5.volume>0&&s15.volume>0,
@@ -230,7 +231,7 @@ async function refreshWatch(){
   const d=await r.json();
   if(!r.ok||!d.ok)throw new Error(d.error||'دریافت snapshot ناموفق بود');
   renderWatch(d);
- }catch(e){$('#watchStatus').textContent='اختلال در دریافت snapshot: '+e.message+' · داده‌های قبلی حفظ شده‌اند.'}
+ }catch(e){latestCandidates.clear();$('#signalOutput').textContent='بدون سیگنال';$('#candidateStatus').textContent='دریافت داده زنده ناموفق است؛ سیگنال قبلی معتبر نیست.';$('#watchStatus').textContent='اختلال در دریافت snapshot: '+e.message+' · داده‌های قبلی فقط برای مشاهده حفظ شده‌اند.'}
 }
 function calc(){const c=Math.max(0,Number($('#capital').value)||0),r=Math.max(0,Number($('#risk').value)||0),d=Math.max(0,Number($('#daily').value)||0),e=Math.max(0,Math.min(100,Number($('#exposure').value)||0));$('#riskAmount').textContent=money(c*r/100)+' تومان';$('#dailyAmount').textContent=money(c*d/100)+' تومان';$('#exposureAmount').textContent=money(c*e/100)+' تومان'}
 function renderFunds(d){const rows=Array.isArray(d.funds)?d.funds:[];$('#fundStatus').textContent=rows.length+' صندوق دریافت شد · مرجع: '+(d.goldUniverseSize||37)+' طلا + '+(d.silverUniverseSize||17)+' نقره';$('#fundNote').textContent=d.note||'داده از TSETMC دریافت شد.';$('#fundUpdated').textContent='آخرین دریافت TSETMC: '+new Date(d.observedAt).toLocaleTimeString('fa-IR');if(!rows.length){$('#fundRows').innerHTML='<tr><td colspan="12" class="empty">در فید فعلی نمادی از فهرست صندوق‌های طلا یا نقره پیدا نشد؛ فهرست یا دسترسی منبع باید بررسی شود.</td></tr>';return}
