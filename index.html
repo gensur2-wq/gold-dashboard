@@ -163,6 +163,17 @@ $('#watchExport').addEventListener('click',()=>{
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='market-watch-history.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 });
+function isGoldMarketSession(ts){
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tehran',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ts));
+ const get=k=>parts.find(x=>x.type===k)?.value||'';
+ const day=get('weekday'),minutes=Number(get('hour'))*60+Number(get('minute'));
+ // Current published schedule: Sat-Wed 12:00-18:00; Thu 12:00-15:00; Fri closed.
+ // Exchange supervisor notices/holidays override this general schedule.
+ if(day==='Fri')return false;
+ if(!['Sat','Sun','Mon','Tue','Wed','Thu'].includes(day))return false;
+ const close=day==='Thu'?15*60:18*60;
+ return minutes>=12*60&&minutes<close;
+}
 function evaluateCandidates(d){
  const ranks=Array.isArray(latestRankData?.ranking)?latestRankData.ranking:[];
  const funds=Array.isArray(d?.funds)?d.funds:[];
@@ -170,6 +181,7 @@ function evaluateCandidates(d){
  const parsedNow=Date.parse(d?.observedAt),parsedRank=Date.parse(latestRankData?.observedAt);
  const now=Number.isFinite(parsedNow)?parsedNow:0,store=readWatchStore();
  const snapAge=Date.now()-now,rankAge=Date.now()-(Number.isFinite(parsedRank)?parsedRank:0);
+ if(!now||!isGoldMarketSession(now)){latestCandidates.clear();$('#signalOutput').textContent='بدون سیگنال';$('#candidateStatus').textContent='خارج از ساعت معاملات صندوق‌های طلا و نقره؛ ثبت و خروج آزمایشی متوقف است.';return;}
  const bySymbol=new Map(funds.map(x=>[key(x.symbol),x]));
  const fee=.0012,slip=.0005, candidates=[];
  for(const r of ranks){
@@ -200,6 +212,8 @@ function evaluateCandidates(d){
  const eligibleCandidates=candidates.filter(x=>!open.some(t=>t.symbol===x.symbol));
  for(const t of open){
   const live=bySymbol.get(key(t.symbol));if(!live)continue;
+  const pts=store[key(t.symbol)]||[],recent=windowStats(pts,5,now);
+  if(!recent.ready||!(recent.volume>0))continue; // Do not simulate exits from a stale/unchanged book.
   const bid=Number(live.bestBidToman||0);
   if(bid>0&&Number.isFinite(Number(t.stop))&&Number.isFinite(Number(t.target))&&(bid<=Number(t.stop)||bid>=Number(t.target))){exits.push({id:t.id,symbol:t.symbol,reason:bid<=Number(t.stop)?'حد ضرر':'هدف سود',bid});}
  }
