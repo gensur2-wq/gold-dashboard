@@ -1,4 +1,5 @@
 name: Live dashboard smoke test
+# Runs on push so API health is checked from an independent runner.
 on:
   push:
     branches: [main]
