@@ -9,7 +9,7 @@ const norm=s=>String(s||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(
 const num=v=>{const x=Number(v);return Number.isFinite(x)&&x>0?x:null;};
 function ema(a,p){const k=2/(p+1);let v=null,seed=[];for(const x of a){if(seed.length<p){seed.push(x);if(seed.length===p)v=seed.reduce((s,n)=>s+n,0)/p;}else v=x*k+v*(1-k);}return v;}
 function rsi(a,p=14){let g=0,l=0;for(let i=1;i<=p;i++){const d=a[i]-a[i-1];g+=Math.max(d,0);l+=Math.max(-d,0);}let ag=g/p,al=l/p;for(let i=p+1;i<a.length;i++){const d=a[i]-a[i-1];ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p;}return al===0?100:100-100/(1+ag/al);}
-async function json(url,ms=6500){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal,headers:{'User-Agent':UA,'Accept':'application/json','Accept-Language':'fa-IR,fa;q=0.9,en;q=0.5'}});if(!r.ok)throw Error('TSETMC HTTP '+r.status);return await r.json();}finally{clearTimeout(t);}}
+async function json(url,ms=4500){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal,headers:{'User-Agent':UA,'Accept':'application/json','Accept-Language':'fa-IR,fa;q=0.9,en;q=0.5'}});if(!r.ok)throw Error('TSETMC HTTP '+r.status);return await r.json();}finally{clearTimeout(t);}}
 async function analyse(f){
  const p=await json(HISTORY_URL+encodeURIComponent(f.insCode)+'/120');
  const raw=p?.closingPriceDaily;if(!Array.isArray(raw))throw Error('ساختار تاریخچه نامعتبر');
@@ -42,7 +42,7 @@ export default async function handler(req,res){
  res.setHeader('Cache-Control','s-maxage=180, stale-while-revalidate=300');
  if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({ok:false,error:'Method not allowed'});}
  try{
-  const p=await json(MARKET_URL,7000),all=p?.marketwatch||p?.marketWatch||p?.data;
+  const p=await json(MARKET_URL,4000),all=p?.marketwatch||p?.marketWatch||p?.data;
   if(!Array.isArray(all))throw Error('ساختار فید بازار قابل شناسایی نیست');
   const wanted=new Set([...GOLD,...SILVER].map(norm));
   const matched=all.filter(x=>wanted.has(norm(x.lva))&&x.insCode).map(x=>{
