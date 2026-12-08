@@ -1,4 +1,4 @@
-// Read-only technical ranking for the most liquid gold ETFs.
+// Read-only technical ranking for a balanced shortlist of gold and silver ETFs.
 // Uses live TSETMC market watch and daily closing-price history; no synthetic data.
 const MARKET_URL='https://cdn.tsetmc.com/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup=&showTraded=false&withBestLimits=true&hEven=0&RefID=0';
 const HISTORY_URL='https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/';
@@ -45,7 +45,7 @@ export default async function handler(req,res){
   const p=await json(MARKET_URL,7000),all=p?.marketwatch||p?.marketWatch||p?.data;
   if(!Array.isArray(all))throw Error('ساختار فید بازار قابل شناسایی نیست');
   const wanted=new Set([...GOLD,...SILVER].map(norm));
-  const funds=all.filter(x=>wanted.has(norm(x.lva))&&x.insCode).map(x=>{
+  const matched=all.filter(x=>wanted.has(norm(x.lva))&&x.insCode).map(x=>{
    const book=Array.isArray(x.blDs)?x.blDs.slice().sort((a,b)=>(Number(a.n)||0)-(Number(b.n)||0)):[];
    const bids=book.filter(z=>num(z.pmd)&&num(z.qmd)),asks=book.filter(z=>num(z.pmo)&&num(z.qmo));
    const bid=bids[0]||null,ask=asks[0]||null;
@@ -53,7 +53,12 @@ export default async function handler(req,res){
    const bidT=bid?Number(bid.pmd)/10:null,askT=ask?Number(ask.pmo)/10:null;
    const spread=bidT>0&&askT>0&&askT>=bidT?((askT-bidT)/((askT+bidT)/2))*100:null;
    return {symbol:x.lva,assetClass:SILVER.some(s=>norm(s)===norm(x.lva))?'نقره':'طلا',insCode:String(x.insCode),valueToman:num(x.qtc)?Math.round(Number(x.qtc)/10):0,priceToman:num(x.pdv)?Math.round(Number(x.pdv)/10):(num(x.pcl)?Math.round(Number(x.pcl)/10):null),bestBidToman:bidT,bestAskToman:askT,bidVolume:bid?num(bid.qmd):null,askVolume:ask?num(ask.qmo):null,spreadPercent:spread==null?null:Number(spread.toFixed(3)),bidDepth,askDepth,orderImbalance:depth?Number(((bidDepth-askDepth)/depth*100).toFixed(1)):null};
-  }).sort((a,b)=>b.valueToman-a.valueToman).slice(0,10);
+  });
+  // Reserve equal ranking capacity for gold and silver so high-turnover gold funds cannot crowd silver out.
+  const funds=[
+   ...matched.filter(x=>x.assetClass==='طلا').sort((a,b)=>b.valueToman-a.valueToman).slice(0,5),
+   ...matched.filter(x=>x.assetClass==='نقره').sort((a,b)=>b.valueToman-a.valueToman).slice(0,5)
+  ].sort((a,b)=>b.valueToman-a.valueToman);
   const results=[];for(let i=0;i<funds.length;i+=5){const batch=await Promise.allSettled(funds.slice(i,i+5).map(analyse));for(let j=0;j<batch.length;j++){const x=batch[j];if(x.status==='fulfilled')results.push(x.value);else results.push({...funds[i+j],error:x.reason?.message||'دریافت تاریخچه ناموفق'});}}
   const ranked=results.filter(x=>x.score!=null).sort((a,b)=>b.score-a.score).map((x,i)=>{
    const spread=x.spreadPercent,imb=x.orderImbalance,liquid=spread!=null&&spread<=0.20,bookSupport=imb!=null&&imb>=10;
@@ -61,6 +66,6 @@ export default async function handler(req,res){
    return {...x,rank:i+1,watchStatus};
   });
   const focus=ranked.filter(x=>['رزترنج','تابش','آتش'].includes(norm(x.symbol))).sort((a,b)=>['رزترنج','تابش','آتش'].indexOf(norm(a.symbol))-['رزترنج','تابش','آتش'].indexOf(norm(b.symbol)));
-  return res.status(200).json({ok:true,source:'TSETMC',observedAt:new Date().toISOString(),requested:funds.length,analysed:ranked.length,failed:results.length-ranked.length,focus,ranking:ranked,errors:results.filter(x=>x.error).map(x=>({symbol:x.symbol,error:x.error})),note:'رتبه‌بندی ۱۰ صندوق پرمعامله از میان فهرست نمادهای پیکربندی‌شده؛ شاخص‌های روزانه فقط از کندل‌های کامل‌شده محاسبه می‌شوند تا حجم ناقص روز جاری با روزهای کامل مقایسه نشود. snapshot دفتر سفارش لحظه‌ای است؛ watchStatus فقط اولویت رصد است و توصیه خرید یا فروش نیست.'});
+  return res.status(200).json({ok:true,source:'TSETMC',observedAt:new Date().toISOString(),requested:funds.length,analysed:ranked.length,failed:results.length-ranked.length,focus,ranking:ranked,errors:results.filter(x=>x.error).map(x=>({symbol:x.symbol,error:x.error})),note:'رتبه‌بندی حداکثر ۵ صندوق طلا و ۵ صندوق نقره با بیشترین ارزش معامله در هر گروه؛ شاخص‌های روزانه فقط از کندل‌های کامل‌شده محاسبه می‌شوند تا حجم ناقص روز جاری با روزهای کامل مقایسه نشود. snapshot دفتر سفارش لحظه‌ای است؛ watchStatus فقط اولویت رصد است و توصیه خرید یا فروش نیست.'});
  }catch(e){return res.status(502).json({ok:false,source:'TSETMC',observedAt:new Date().toISOString(),error:e.message||'خطا در تحلیل صندوق‌ها'});}
 }
