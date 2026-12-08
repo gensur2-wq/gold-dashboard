@@ -14,7 +14,9 @@ jobs:
       - name: Check deployed Vercel APIs
         run: |
           node --input-type=module <<'NODE'
+          const fs = await import('node:fs');
           const base = 'https://gold-dashboard-lemon.vercel.app';
+          const report = [];
           for (const route of ['/api/watch', '/api/rank', '/api/market']) {
             const started = Date.now();
             try {
@@ -35,13 +37,17 @@ jobs:
                 error: data?.error ?? (data ? null : raw.slice(0, 180))
               };
               console.log(JSON.stringify(summary));
+              report.push(summary);
               if (!response.ok || !data?.ok) process.exitCode = 1;
               if (route === '/api/watch' && data?.ok && (!Array.isArray(data.funds) || data.funds.length === 0)) process.exitCode = 1;
               if (route === '/api/rank' && data?.ok && (!Array.isArray(data.ranking) || data.ranking.length === 0)) process.exitCode = 1;
               if (route === '/api/market' && data?.ok && !data?.data?.gold18?.price) process.exitCode = 1;
             } catch (error) {
-              console.log(JSON.stringify({ route, ms: Date.now() - started, error: String(error) }));
+              const summary = { route, ms: Date.now() - started, error: String(error) };
+              console.log(JSON.stringify(summary));
+              report.push(summary);
               process.exitCode = 1;
             }
           }
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, report.map(x => '| ' + x.route + ' | ' + (x.http ?? '-') + ' | ' + (x.ok ?? '-') + ' | ' + (x.count ?? '-') + ' | ' + (x.error ?? '-') + ' |').join('\\n') + '\\n');
           NODE
