@@ -59,7 +59,8 @@ export default async function handler(req,res){
    ...matched.filter(x=>x.assetClass==='طلا').sort((a,b)=>b.valueToman-a.valueToman).slice(0,5),
    ...matched.filter(x=>x.assetClass==='نقره').sort((a,b)=>b.valueToman-a.valueToman).slice(0,5)
   ].sort((a,b)=>b.valueToman-a.valueToman);
-  const results=[];for(let i=0;i<funds.length;i+=5){const batch=await Promise.allSettled(funds.slice(i,i+5).map(analyse));for(let j=0;j<batch.length;j++){const x=batch[j];if(x.status==='fulfilled')results.push(x.value);else results.push({...funds[i+j],error:x.reason?.message||'دریافت تاریخچه ناموفق'});}}
+  const groups=await Promise.all(Array.from({length:Math.ceil(funds.length/5)},(_,g)=>Promise.allSettled(funds.slice(g*5,g*5+5).map(analyse))));
+  const results=[];for(let g=0;g<groups.length;g++){for(let j=0;j<groups[g].length;j++){const x=groups[g][j],f=funds[g*5+j];if(x.status==='fulfilled')results.push(x.value);else results.push({...f,error:x.reason?.message||'دریافت تاریخچه ناموفق'});}}
   const ranked=results.filter(x=>x.score!=null).sort((a,b)=>b.score-a.score).map((x,i)=>{
    const spread=x.spreadPercent,imb=x.orderImbalance,liquid=spread!=null&&spread<=0.20,bookSupport=imb!=null&&imb>=10;
    const watchStatus=x.trend==='صعودی'&&liquid&&bookSupport&&x.volumeRatio!=null&&x.volumeRatio>=1.2?'رصد اولویت‌دار':x.trend==='صعودی'&&spread!=null&&spread<=0.40?'رصد':'صبر';
