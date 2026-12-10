@@ -33,7 +33,9 @@ jobs:
                 source: data?.source ?? null,
                 observedAt: data?.observedAt ?? null,
                 count: data?.count ?? data?.analysed ?? null,
-                errors: data?.errors?.length ?? null,
+                errors: data?.errors?.slice?.(0, 5) ?? null,
+                physicalGold: data?.data?.physicalGold ?? null,
+                gold18: data?.data?.gold18 ?? null,
                 error: data?.error ?? (data ? null : raw.slice(0, 180))
               };
               console.log(JSON.stringify(summary));
@@ -49,5 +51,5 @@ jobs:
               process.exitCode = 1;
             }
           }
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, report.map(x => '| ' + x.route + ' | ' + (x.http ?? '-') + ' | ' + (x.ok ?? '-') + ' | ' + (x.count ?? '-') + ' | ' + (x.error ?? '-') + ' |').join('\\n') + '\\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\\n### Full API diagnostics\\n\\n```json\\n' + JSON.stringify(report, null, 2) + '\\n```\\n');
           NODE
