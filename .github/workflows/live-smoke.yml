@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/live-smoke.yml'
+      - 'api/market.js'
   workflow_dispatch:
 jobs:
   smoke:
