@@ -41,36 +41,43 @@ export default async function handler(req, res) {
       throw new Error('ساختار فید بازار تغییر کرده یا قیمت طلای ۱۸ عیار موجود نیست');
     }
 
-    // Talasanj API is the permitted server-side source for the melted-gold benchmark.
-    // Keep its key server-side; never expose it to browser JavaScript.
+    // Talasanj public test endpoint: no API key required (30 requests/day/IP).
+    // This dashboard only needs a few manual checks per day; keep the key out of the request.
     let physicalGold = [];
-    let talasanjStatus = 'not_configured';
-    const rawTalasanjKey = String(process.env.TALASANJ_KEY || '').trim().replace(/^Bearer\s+/i, '').replace(/^['\"]|['\"]$/g, '').trim();
-    if (rawTalasanjKey) {
-      const tc = new AbortController();
-      const tt = setTimeout(() => tc.abort(), 4000);
-      try {
-        const tr = await fetch('https://talasanj.info/api/v1/prices', {
-          signal: tc.signal,
-          headers: {
-            'Authorization': 'Bearer ' + rawTalasanjKey,
-            'X-Client-Name': 'Gold Dashboard',
-            'X-Client-Url': 'https://gold-dashboard-lemon.vercel.app',
-            'Accept': 'application/json'
-          }
-        });
-        const tp = await tr.json();
-        if (!tr.ok) throw new Error(tp?.error?.message_fa || tp?.error?.message || ('Talasanj HTTP ' + tr.status));
-        const mz = tp?.prices?.mazaneh;
-        if (mz?.price && Number(mz.price) > 0) {
-          physicalGold = [{ label: 'مظنه آب‌شده (مثقال)', price: Number(mz.price), unit: 'toman', source: 'Talasanj', observedAt: tp.observedAt || null }];
-          talasanjStatus = 'ok';
-        } else throw new Error('قیمت مظنه آب‌شده در پاسخ طلاسنج موجود نیست');
-      } catch (e) {
-        talasanjStatus = e.name === 'AbortError' ? 'timeout' : (e.message || 'error');
-      } finally {
-        clearTimeout(tt);
+    let talasanjStatus = 'not_checked';
+    const tc = new AbortController();
+    const tt = setTimeout(() => tc.abort(), 5000);
+    try {
+      const tr = await fetch('https://talasanj.info/api/v1/prices', {
+        signal: tc.signal,
+        headers: {
+          'X-Client-Name': 'Gold Dashboard',
+          'X-Client-Url': 'https://gold-dashboard-lemon.vercel.app',
+          'Accept': 'application/json'
+        }
+      });
+      const tp = await tr.json();
+      if (!tr.ok) {
+        const code = tp?.error?.code || 'http_error';
+        throw new Error('Talasanj HTTP ' + tr.status + ': ' + code);
       }
+      const mz = tp?.prices?.mazaneh;
+      if (mz?.price && Number(mz.price) > 0) {
+        physicalGold = [{
+          label: 'مظنه آب‌شده (مثقال)',
+          price: Number(mz.price),
+          unit: tp.unit || 'toman',
+          source: 'Talasanj',
+          observedAt: tp.updated_at || null
+        }];
+        talasanjStatus = 'ok';
+      } else {
+        throw new Error('missing_mazaneh_price');
+      }
+    } catch (e) {
+      talasanjStatus = e.name === 'AbortError' ? 'timeout' : (e.message || 'error');
+    } finally {
+      clearTimeout(tt);
     }
 
     const data = {
