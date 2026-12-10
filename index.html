@@ -76,7 +76,7 @@
 <h2 class="section-title">رتبه‌بندی تحلیلی ۱۰ صندوق پرمعامله طلا و نقره</h2>
 <section class="card table-wrap"><div class="muted" id="rankStatus">در انتظار تحلیل ۱۰ صندوق برتر از نظر ارزش معاملات…</div><table class="watch" style="min-width:760px"><thead><tr><th>رتبه</th><th>گروه</th><th>نماد</th><th>امتیاز</th><th>روند</th><th>RSI</th><th>حجم / میانگین</th><th>تغییر روزانه</th><th>فاصله خرید/فروش</th><th>توازن سفارشات</th><th>دلایل امتیاز</th></tr></thead><tbody id="rankRows"><tr><td colspan="11" class="empty">هنوز رتبه‌بندی دریافت نشده است.</td></tr></tbody></table><div class="source" id="rankUpdated">منبع: TSETMC · تحلیل تکنیکال روزانه و snapshot دفتر سفارش</div></section>
 <h2 class="section-title">سیگنال نهایی معاملات</h2>
-<section class="notice" style="margin-bottom:14px"><strong id="signalOutput" style="font-size:25px;display:block">بدون سیگنال</strong><p id="candidateStatus">تا تکمیل تاریخچه پیوسته، کنترل ریسک و تعیین حد ضرر/هدف، ورود یا خروجی تأییدشده صادر نمی‌شود.</p></section>
+<section class="notice" style="margin-bottom:14px"><strong id="signalOutput" style="font-size:25px;display:block">بدون سیگنال</strong><p id="candidateStatus">تا تکمیل تاریخچه پیوسته، کنترل ریسک و تعیین حد ضرر/هدف، ورود یا خروجی تأییدشده صادر نمی‌شود.</p><button id="enableNotifications" type="button" style="margin-top:12px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#172438;color:var(--text);font:inherit">فعال‌سازی اعلان گوشی</button><span id="notificationStatus" class="muted" style="margin-right:10px">اعلان مرورگر غیرفعال است</span></section>
 <section class="card table-wrap" hidden><div class="muted" id="candidateStatusLegacy"></div><table class="watch" style="min-width:850px"><thead><tr><th>وضعیت</th><th>گروه</th><th>نماد</th><th>تغییر ۵ دقیقه</th><th>تغییر ۱۵ دقیقه</th><th>فاصله خرید/فروش</th><th>توازن سفارش</th><th>دلیل / مانع</th></tr></thead><tbody id="candidateRows"><tr><td colspan="8" class="empty">تا تکمیل تاریخچه و اعتبارسنجی، ورود پیشنهاد نمی‌شود.</td></tr></tbody></table><div class="source">«نامزد بررسی» به معنی توصیه خرید یا ارسال سفارش نیست. شروط اولیه: روند روزانه صعودی، RSI بین ۴۵ تا ۶۵، MACD مثبت، حجم روزانه حداقل ۱٫۲ برابر میانگین، بازده مثبت ۵ و ۱۵ دقیقه، اسپرد حداکثر ۰٫۲۰٪، توازن سفارش حداقل ۱۰٪ و کیفیت کامل snapshot. همه شروط باید هم‌زمان برقرار باشند.</div></section>
 <h2 class="section-title">دفتر معاملات آزمایشی (بدون سفارش واقعی)</h2><section class="card">
 <div class="risk-grid"><div class="field"><label for="paperSymbol">نماد واجد شرایط</label><select id="paperSymbol" style="width:100%;background:transparent;color:var(--text);border:0;font:inherit"><option value="">در انتظار نامزد معتبر</option></select></div>
@@ -311,6 +311,30 @@ $('#paperRows').addEventListener('click',e=>{const b=e.target.closest('[data-pap
 ['paperFee','paperSlip','capital','risk','daily','exposure'].forEach(id=>$('#'+id).addEventListener('input',renderPaper));renderPaper();
 
 ['capital','risk','daily','exposure'].forEach(id=>$('#'+id).addEventListener('input',calc));calc();refresh();refreshFunds();refreshRank();refreshWatch();setInterval(refresh,30000);setInterval(refreshFunds,15000);setInterval(refreshRank,300000);setInterval(refreshWatch,10000);
+</script>
+<script>
+(()=>{
+ const btn=document.getElementById('enableNotifications'),status=document.getElementById('notificationStatus'),signal=document.getElementById('signalOutput');
+ if(!btn||!status||!signal)return;
+ const supported='Notification' in window;
+ const paint=()=>{status.textContent=!supported?'اعلان در این مرورگر پشتیبانی نمی‌شود':Notification.permission==='granted'?'اعلان گوشی فعال است':Notification.permission==='denied'?'اعلان مسدود است؛ مجوز سایت را در تنظیمات مرورگر باز کن':'برای دریافت اعلان، مجوز بده';};
+ btn.addEventListener('click',async()=>{
+  if(!supported){paint();return;}
+  try{const p=await Notification.requestPermission();paint();if(p==='granted')new Notification('اعلان داشبورد فعال شد',{body:'با صدور سیگنال جدید، در زمان باز بودن داشبورد اعلان می‌گیری.'});}
+  catch(_){status.textContent='فعال‌سازی اعلان ناموفق بود.';}
+ });
+ let last='';
+ const notify=()=>{
+  const message=(signal.textContent||'').trim();
+  if(!message||message==='بدون سیگنال'||message===last)return;
+  last=message;
+  if(supported&&Notification.permission==='granted'&&document.visibilityState==='hidden'){
+   try{new Notification('سیگنال جدید بازار',{body:message,tag:'gold-dashboard-signal'});}catch(_){}
+  }
+ };
+ new MutationObserver(notify).observe(signal,{childList:true,subtree:true,characterData:true});
+ paint();
+})();
 </script>
 <script src="https://talasanj.info/widget.js" async></script>
 </body></html>
