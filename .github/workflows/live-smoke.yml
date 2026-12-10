@@ -36,6 +36,7 @@ jobs:
                 errors: data?.errors?.slice?.(0, 5) ?? null,
                 physicalGold: data?.data?.physicalGold ?? null,
                 gold18: data?.data?.gold18 ?? null,
+                note: data?.note ?? null,
                 error: data?.error ?? (data ? null : raw.slice(0, 180))
               };
               console.log(JSON.stringify(summary));
