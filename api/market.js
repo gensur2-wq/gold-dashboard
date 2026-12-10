@@ -45,14 +45,15 @@ export default async function handler(req, res) {
     // Keep its key server-side; never expose it to browser JavaScript.
     let physicalGold = [];
     let talasanjStatus = 'not_configured';
-    if (process.env.TALASANJ_KEY) {
+    const rawTalasanjKey = String(process.env.TALASANJ_KEY || '').trim().replace(/^Bearer\s+/i, '').replace(/^['\"]|['\"]$/g, '').trim();
+    if (rawTalasanjKey) {
       const tc = new AbortController();
       const tt = setTimeout(() => tc.abort(), 4000);
       try {
         const tr = await fetch('https://talasanj.info/api/v1/prices', {
           signal: tc.signal,
           headers: {
-            'Authorization': 'Bearer ' + process.env.TALASANJ_KEY,
+            'Authorization': 'Bearer ' + rawTalasanjKey,
             'X-Client-Name': 'Gold Dashboard',
             'X-Client-Url': 'https://gold-dashboard-lemon.vercel.app',
             'Accept': 'application/json'
