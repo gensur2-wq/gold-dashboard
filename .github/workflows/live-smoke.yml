@@ -50,6 +50,10 @@ jobs:
               if (route === '/api/watch' && data?.ok && (!Array.isArray(data.funds) || data.funds.length === 0)) process.exitCode = 1;
               if (route === '/api/rank' && data?.ok && (!Array.isArray(data.ranking) || data.ranking.length === 0)) process.exitCode = 1;
               if (route === '/api/market' && data?.ok && !data?.data?.gold18?.price) process.exitCode = 1;
+      if (route === '/api/market' && data?.ok && !data?.data?.physicalGold?.some(x => x.source === 'Talasanj' && Number(x.price) > 0)) {
+        console.error('Talasanj melted-gold quote missing or invalid');
+        process.exitCode = 1;
+      }
             } catch (error) {
               const summary = { route, ms: Date.now() - started, error: String(error) };
               console.log(JSON.stringify(summary));
