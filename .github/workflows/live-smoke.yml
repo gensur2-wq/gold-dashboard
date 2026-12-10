@@ -1,5 +1,5 @@
 name: Live dashboard smoke test
-# Recheck live Talasanj credentials and market feed
+# Recheck live market feeds and dashboard signal code
 # Runs on push so API health is checked from an independent runner.
 on:
   push:
@@ -7,6 +7,9 @@ on:
     paths:
       - '.github/workflows/live-smoke.yml'
       - 'api/market.js'
+      - 'api/watch.js'
+      - 'api/rank.js'
+      - 'index.html'
   workflow_dispatch:
 jobs:
   smoke:
