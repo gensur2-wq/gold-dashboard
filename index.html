@@ -331,6 +331,7 @@ $('#paperRows').addEventListener('click',e=>{const b=e.target.closest('[data-pap
   if(supported&&Notification.permission==='granted'&&document.visibilityState==='hidden'){
    try{new Notification('سیگنال جدید بازار',{body:message,tag:'gold-dashboard-signal'});}catch(_){}
   }
+  fetch('/api/telegram-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})}).catch(()=>{});
  };
  new MutationObserver(notify).observe(signal,{childList:true,subtree:true,characterData:true});
  paint();
