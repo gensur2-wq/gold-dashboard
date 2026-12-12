@@ -326,7 +326,7 @@ $('#paperRows').addEventListener('click',e=>{const b=e.target.closest('[data-pap
  let last='';
  const notify=()=>{
   const message=(signal.textContent||'').trim();
-  if(!message||message==='بدون سیگنال'||message===last)return;
+  if(!message||message==='بدون سیگنال'||message.includes('آزمایشی')||message===last)return;
   last=message;
   if(supported&&Notification.permission==='granted'&&document.visibilityState==='hidden'){
    try{new Notification('سیگنال جدید بازار',{body:message,tag:'gold-dashboard-signal'});}catch(_){}
