@@ -10,7 +10,7 @@ export default async function handler(req,res){
  if(!token||!chatId)return res.status(503).json({ok:false,configured:false,error:'Telegram credentials are not configured in Vercel.'});
  const message=String(req.body?.message||'').trim();
  if(!message||message.length>1500)return res.status(400).json({ok:false,error:'Invalid message'});
- if(message==='بدون سیگنال'||!/(خرید|فروش)/.test(message))return res.status(400).json({ok:false,error:'Only buy/sell signals can be sent.'});
+ if(message==='بدون سیگنال'||message.includes('آزمایشی')||!/(خرید|فروش)/.test(message))return res.status(400).json({ok:false,error:'Only non-experimental buy/sell signals can be sent.'});
  try{
   const r=await fetch('https://api.telegram.org/bot'+token+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chatId,text:'🔔 سیگنال داشبورد\n'+message,disable_web_page_preview:true})});
   const data=await r.json();
