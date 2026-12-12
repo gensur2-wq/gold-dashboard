@@ -82,7 +82,7 @@ jobs:
             const deployed = (response.status === 200 && data?.ok && data?.storageReady) ||
               (response.status === 503 && data?.storageReady === false);
             const history = Array.isArray(data?.history) ? data.history : [];
-  const summary = { route: '/api/snapshot', http: response.status, storageReady: data?.storageReady ?? null, count: data?.count ?? null, oldest: history.at(-1)?.observedAt ?? null, newest: history[0]?.observedAt ?? null, deployed };
+            const summary = { route: '/api/snapshot', http: response.status, storageReady: data?.storageReady ?? null, count: data?.count ?? null, oldest: history.at(-1)?.observedAt ?? null, newest: history[0]?.observedAt ?? null, deployed };
             console.log(JSON.stringify(summary));
             report.push(summary);
             if (!deployed) process.exitCode = 1;
