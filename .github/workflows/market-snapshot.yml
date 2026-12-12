@@ -1,0 +1,44 @@
+name: Collect market snapshots
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/market-snapshot.yml'
+  workflow_dispatch:
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Fetch live market watch and persist snapshot
+        run: |
+          node --input-type=module <<'NODE'
+          const base = 'https://gold-dashboard-lemon.vercel.app';
+          let watch;
+          for (let attempt = 0; attempt < 8; attempt++) {
+            try {
+              const r = await fetch(base + '/api/watch?ts=' + Date.now(), { headers: { 'cache-control': 'no-cache' } });
+              const d = await r.json();
+              if (r.ok && d?.ok && Array.isArray(d.funds) && d.funds.length) { watch = d; break; }
+              throw new Error('watch HTTP ' + r.status + ': ' + (d?.error || 'no funds'));
+            } catch (e) {
+              if (attempt === 7) throw e;
+              await new Promise(resolve => setTimeout(resolve, 10000));
+            }
+          }
+          const saved = await fetch(base + '/api/snapshot', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(watch)
+          });
+          const result = await saved.json();
+          if (!saved.ok || !result?.ok || !result?.stored) throw new Error('snapshot save failed: ' + JSON.stringify(result));
+          console.log(JSON.stringify({
+            collectedAt: watch.observedAt,
+            funds: watch.funds.length,
+            storageReady: result.storageReady,
+            stored: result.stored
+          }));
+          NODE
