@@ -117,6 +117,34 @@ const WATCH_KEEP_MS=30*60*1000;
 const WATCH_NAMES=['رز ترنج','تابش','آتش']; // special focus panel only
 function readWatchStore(){try{return JSON.parse(localStorage.getItem(WATCH_KEY)||'{}')}catch(_){return {}}}
 function saveWatchStore(s){try{localStorage.setItem(WATCH_KEY,JSON.stringify(s))}catch(_){$('#watchStatus').textContent='فضای ذخیره‌سازی مرورگر کافی نیست؛ تاریخچه محلی ذخیره نشد.'}}
+let remoteHistoryLoaded=false,remoteHistoryWarned=false;
+async function syncServerHistory(){
+ try{
+  const r=await fetch('/api/snapshot?limit=180',{cache:'no-store'}),d=await r.json();
+  if(!r.ok||!d.ok)throw new Error(d.error||'ذخیره‌ساز سرور آماده نیست');
+  const store=readWatchStore();
+  for(const snap of (d.history||[])){
+   const ts=Date.parse(snap.observedAt);if(!Number.isFinite(ts))continue;
+   for(const x of (snap.funds||[])){
+    const key=String(x.symbol||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\\s‌_-]/g,'');
+    if(!key)continue;
+    const arr=Array.isArray(store[key])?store[key]:[];
+    if(!arr.some(p=>p[0]===ts))arr.push([ts,x.priceToman,x.cumulativeVolume,x.spreadPercent,x.orderImbalance]);
+    store[key]=arr.sort((a,b)=>a[0]-b[0]).filter(p=>p[0]>=ts-30*60*1000).slice(-180);
+   }
+  }
+  saveWatchStore(store);remoteHistoryLoaded=true;
+  $('#watchStatus').textContent='تاریخچه سروری بازیابی شد: '+fa(d.count||0)+' snapshot؛ آماده تحلیل بازه‌های ۵ و ۱۵ دقیقه‌ای.';
+ }catch(e){remoteHistoryLoaded=true;if(!remoteHistoryWarned){remoteHistoryWarned=true;$('#watchStatus').textContent='ذخیره تاریخچه سروری فعال نشده است؛ اتصال یک‌باره KV در تنظیمات Vercel لازم است.';}}
+}
+async function persistServerSnapshot(d){
+ try{
+  const r=await fetch('/api/snapshot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+  const x=await r.json();
+  if(!r.ok||!x.ok)throw new Error(x.error||'ذخیره ناموفق');
+  $('#watchStatus').dataset.storage='ready';
+ }catch(_){$('#watchStatus').dataset.storage='missing';}
+}
 function windowStats(points,minutes,now){
  const start=now-minutes*60000,inside=points.filter(p=>p[0]>=start&&p[0]<=now&&p[1]!=null);
  if(inside.length<2)return {ready:false,count:inside.length};
@@ -241,10 +269,12 @@ function evaluateCandidates(d){
 }
 async function refreshWatch(){
  try{
+  if(!remoteHistoryLoaded)await syncServerHistory();
   const r=await fetch('/api/watch?ts='+Date.now(),{cache:'no-store'});
   const d=await r.json();
   if(!r.ok||!d.ok)throw new Error(d.error||'دریافت snapshot ناموفق بود');
   renderWatch(d);
+  persistServerSnapshot(d);
  }catch(e){latestCandidates.clear();$('#signalOutput').textContent='بدون سیگنال';$('#candidateStatus').textContent='دریافت داده زنده ناموفق است؛ سیگنال قبلی معتبر نیست.';$('#watchStatus').textContent='اختلال در دریافت snapshot: '+e.message+' · داده‌های قبلی فقط برای مشاهده حفظ شده‌اند.'}
 }
 function calc(){const c=Math.max(0,Number($('#capital').value)||0),r=Math.max(0,Number($('#risk').value)||0),d=Math.max(0,Number($('#daily').value)||0),e=Math.max(0,Math.min(100,Number($('#exposure').value)||0));$('#riskAmount').textContent=money(c*r/100)+' تومان';$('#dailyAmount').textContent=money(c*d/100)+' تومان';$('#exposureAmount').textContent=money(c*e/100)+' تومان'}
