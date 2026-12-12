@@ -159,7 +159,7 @@ $('#watchExport').addEventListener('click',()=>{
  }));
  if(rows.length===1){$('#watchStatus').textContent='هنوز داده‌ای برای خروجی گرفتن جمع نشده است.';return;}
  const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
- const csv='\\uFEFF'+rows.map(row=>row.map(cell).join(',')).join('\\r\\n');
+ const csv='\uFEFF'+rows.map(row=>row.map(cell).join(',')).join('\r\n');
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='market-watch-history.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 });
@@ -303,8 +303,8 @@ $('#physicalCalc').addEventListener('click',calcPhysical);
 $('#paperExport').addEventListener('click',()=>{
  const rows=readPaper(),head=['نماد','گروه','تعداد','زمان ورود','ورود مؤثر','حد ضرر','زمان خروج','خروج مؤثر','کارمزد هر سمت','لغزش هر سمت','وضعیت','سود/زیان خالص'];
  const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
- const data=[head,...rows.map(t=>[t.symbol,t.assetClass,t.qty,new Date(t.openedAt).toISOString(),t.entryEffective,t.stop,t.closedAt?new Date(t.closedAt).toISOString():'',t.exitEffective??'',t.feeRate,t.slipRate,t.status,t.netPnl??''])].map(row=>row.map(cell).join(',')).join('\\r\\n');
- const blob=new Blob(['\\uFEFF',data],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ const data=[head,...rows.map(t=>[t.symbol,t.assetClass,t.qty,new Date(t.openedAt).toISOString(),t.entryEffective,t.stop,t.closedAt?new Date(t.closedAt).toISOString():'',t.exitEffective??'',t.feeRate,t.slipRate,t.status,t.netPnl??''])].map(row=>row.map(cell).join(',')).join('\r\n');
+ const blob=new Blob(['\uFEFF',data],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='gold-paper-trades.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 });
 $('#paperRows').addEventListener('click',e=>{const b=e.target.closest('[data-paper-close]');if(b)paperClose(b.dataset.paperClose)});
