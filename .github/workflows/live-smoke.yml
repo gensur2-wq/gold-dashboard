@@ -77,11 +77,12 @@ jobs:
           }
           // Verify durable history endpoint is deployed; 503 means Redis env vars are not configured yet.
           try {
-            const response = await fetch(base + '/api/snapshot?limit=1', { headers: { 'cache-control': 'no-cache' } });
+            const response = await fetch(base + '/api/snapshot?limit=180', { headers: { 'cache-control': 'no-cache' } });
             const data = await response.json().catch(() => null);
             const deployed = (response.status === 200 && data?.ok && data?.storageReady) ||
               (response.status === 503 && data?.storageReady === false);
-            const summary = { route: '/api/snapshot', http: response.status, storageReady: data?.storageReady ?? null, deployed };
+            const history = Array.isArray(data?.history) ? data.history : [];
+  const summary = { route: '/api/snapshot', http: response.status, storageReady: data?.storageReady ?? null, count: data?.count ?? null, oldest: history.at(-1)?.observedAt ?? null, newest: history[0]?.observedAt ?? null, deployed };
             console.log(JSON.stringify(summary));
             report.push(summary);
             if (!deployed) process.exitCode = 1;
