@@ -257,9 +257,29 @@ function evaluateCandidates(d){
   const x=exits[0];$('#signalOutput').textContent='فروش آزمایشی | '+x.symbol+' | '+x.reason+' | بهترین خرید: '+money(x.bid)+' تومان';
   $('#candidateStatus').textContent='خروج خودکار فقط در دفتر معاملات آزمایشی ثبت شد؛ این پیام توصیه یا سفارش واقعی نیست.';
  }else if(eligibleCandidates.length){
-  const x=eligibleCandidates[0];
-  $('#signalOutput').textContent='نامزد خرید آزمایشی | '+x.symbol+' | ورود فرضی: '+money(x.entry)+' | حد ضرر: '+money(x.stop)+' | هدف: '+money(x.target)+' تومان';
-  $('#candidateStatus').textContent='صرفاً نامزد الگوریتمی برای ثبت آزمایشی؛ راهبرد هنوز بک‌تست و اعتبارسنجی نشده و نباید مبنای سفارش واقعی باشد.';
+  const capital=pnum('capital',100000000),riskPct=Math.min(10,pnum('risk',.5))/100,exposurePct=Math.min(100,pnum('exposure',80))/100;
+  const maxExposure=capital*exposurePct,perTradeRisk=capital*riskPct/eligibleCandidates.length;
+  let remaining=maxExposure,allocated=0;
+  const plans=[];
+  for(const x of eligibleCandidates){
+   const perUnitRisk=Math.max(0,x.entry-x.stop);
+   if(!(perUnitRisk>0&&remaining>0))continue;
+   const qtyByRisk=Math.floor(perTradeRisk/perUnitRisk);
+   const qtyByCash=Math.floor(remaining/x.entry);
+   const qty=Math.max(0,Math.min(qtyByRisk,qtyByCash));
+   if(!qty)continue;
+   const amount=qty*x.entry;
+   remaining-=amount;allocated+=amount;
+   plans.push({symbol:x.symbol,qty,amount,entry:x.entry,stop:x.stop,target:x.target});
+  }
+  if(!plans.length){
+   $('#signalOutput').textContent='بدون سیگنال';
+   $('#candidateStatus').textContent='نامزد وجود دارد، اما با سرمایه و محدودیت ریسک فعلی حجم مجاز معامله به یک واحد هم نمی‌رسد.';
+  }else{
+   const rial=n=>money(Math.round(n*10));
+   $('#signalOutput').textContent='پیشنهاد آزمایشی خرید · '+plans.map(p=>p.symbol+': '+rial(p.amount)+' ریال · تعداد '+fa(p.qty)+' واحد').join(' | ');
+   $('#candidateStatus').textContent='جمع تخصیص: '+rial(allocated)+' ریال از سقف '+rial(maxExposure)+' ریال؛ ریسک هر نامزد حداکثر '+money(perTradeRisk)+' تومان. فقط شبیه‌سازی است؛ بک‌تست/اعتبارسنجی نشده و سفارش واقعی صادر نمی‌کند.';
+  }
  }else{
   $('#signalOutput').textContent='بدون سیگنال';
   $('#candidateStatus').textContent='شرایط ورود کامل نیست یا داده/تاریخچه به‌روز و کافی نیست.';
