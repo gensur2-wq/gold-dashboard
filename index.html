@@ -143,7 +143,7 @@ async function persistServerSnapshot(d){
   const x=await r.json();
   if(!r.ok||!x.ok)throw new Error(x.error||'ذخیره ناموفق');
   $('#watchStatus').dataset.storage='ready';
- }catch(_){$('#watchStatus').dataset.storage='missing';}
+ }catch(_){$('#watchStatus').dataset.storage='missing';$('#watchStatus').textContent+=' · ذخیره سروری فعال نیست؛ اتصال KV در Vercel لازم است.';}
 }
 function windowStats(points,minutes,now){
  const start=now-minutes*60000,inside=points.filter(p=>p[0]>=start&&p[0]<=now&&p[1]!=null);
