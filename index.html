@@ -126,7 +126,7 @@ async function syncServerHistory(){
   for(const snap of (d.history||[])){
    const ts=Date.parse(snap.observedAt);if(!Number.isFinite(ts))continue;
    for(const x of (snap.funds||[])){
-    const key=String(x.symbol||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\\s‌_-]/g,'');
+    const key=String(x.symbol||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s‌_-]/g,'');
     if(!key)continue;
     const arr=Array.isArray(store[key])?store[key]:[];
     if(!arr.some(p=>p[0]===ts))arr.push([ts,x.priceToman,x.cumulativeVolume,x.spreadPercent,x.orderImbalance]);
