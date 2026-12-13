@@ -146,11 +146,13 @@ async function persistServerSnapshot(d){
  }catch(_){$('#watchStatus').dataset.storage='missing';$('#watchStatus').textContent+=' · ذخیره سروری فعال نیست؛ اتصال KV در Vercel لازم است.';}
 }
 function windowStats(points,minutes,now){
- const start=now-minutes*60000,inside=points.filter(p=>p[0]>=start&&p[0]<=now&&p[1]!=null);
- if(inside.length<2)return {ready:false,count:inside.length};
+ const start=now-minutes*60000,inside=points.filter(p=>p[0]>=start&&p[0]<=now&&p[1]!=null).sort((a,b)=>a[0]-b[0]);
+ if(inside.length<2)return {ready:false,count:inside.length,maxGapSeconds:null};
  const first=inside[0],last=inside[inside.length-1],covered=first[0]<=start+18000&&last[0]>=now-30000;
+ const gaps=inside.slice(1).map((p,i)=>p[0]-inside[i][0]),maxGapMs=gaps.length?Math.max(...gaps):Infinity;
+ const continuous=maxGapMs<=30000;
  const prices=inside.map(p=>p[1]),volumes=inside.map(p=>p[2]),volumeMonotonic=volumes.every((v,i)=>i===0||v==null||volumes[i-1]==null||v>=volumes[i-1]),delta=(volumeMonotonic&&last[2]!=null&&first[2]!=null&&last[2]>=first[2])?(last[2]-first[2]):null;
- return {ready:covered,count:inside.length,open:first[1],high:Math.max(...prices),low:Math.min(...prices),close:last[1],change:(last[1]/first[1]-1)*100,volume:delta};
+ return {ready:covered&&continuous,count:inside.length,maxGapSeconds:Number.isFinite(maxGapMs)?Math.round(maxGapMs/1000):null,open:first[1],high:Math.max(...prices),low:Math.min(...prices),close:last[1],change:(last[1]/first[1]-1)*100,volume:delta};
 }
 function renderWatch(d){
  latestWatchData=d;const store=readWatchStore(),now=Date.parse(d.observedAt)||Date.now();
