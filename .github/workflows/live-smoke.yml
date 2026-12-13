@@ -80,17 +80,20 @@ jobs:
               process.exitCode = 1;
             }
           }
-          // Verify durable history endpoint is deployed; 503 means Redis env vars are not configured yet.
+          // Require working durable storage and a recent persisted snapshot; endpoint existence alone is insufficient.
           try {
             const response = await fetch(base + '/api/snapshot?limit=180', { headers: { 'cache-control': 'no-cache' } });
             const data = await response.json().catch(() => null);
-            const deployed = (response.status === 200 && data?.ok && data?.storageReady) ||
-              (response.status === 503 && data?.storageReady === false);
             const history = Array.isArray(data?.history) ? data.history : [];
-            const summary = { route: '/api/snapshot', http: response.status, storageReady: data?.storageReady ?? null, count: data?.count ?? null, oldest: history.at(-1)?.observedAt ?? null, newest: history[0]?.observedAt ?? null, deployed };
+            const newest = history[0]?.observedAt ?? null;
+            const newestAgeMs = newest ? Date.now() - Date.parse(newest) : null;
+            const storageHealthy = response.status === 200 && data?.ok === true && data?.storageReady === true &&
+              Number(data?.count) > 0 && history.length > 0 && Number.isFinite(newestAgeMs) &&
+              newestAgeMs >= -60000 && newestAgeMs <= 10 * 60 * 1000;
+            const summary = { route: '/api/snapshot', http: response.status, storageReady: data?.storageReady ?? null, count: data?.count ?? null, oldest: history.at(-1)?.observedAt ?? null, newest, newestAgeSeconds: Number.isFinite(newestAgeMs) ? Math.round(newestAgeMs / 1000) : null, storageHealthy };
             console.log(JSON.stringify(summary));
             report.push(summary);
-            if (!deployed) process.exitCode = 1;
+            if (!storageHealthy) process.exitCode = 1;
           } catch (error) {
             const summary = { route: '/api/snapshot', error: String(error) };
             console.log(JSON.stringify(summary));
