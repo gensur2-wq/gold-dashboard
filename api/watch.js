@@ -40,7 +40,7 @@ async function fundaiFeed(key){
  const rows=results.flatMap(p=>Array.isArray(p.data)?p.data:[]);
  const wanted=new Set(symbols);
  const funds=rows.filter(x=>wanted.has(norm(x.symbol))).map(shapeFundai);
- if(!funds.length)throw Error('فاندای پاسخ موفق داد اما هیچ‌یک از نمادهای فهرست ۵۴‌تایی پیدا نشد');
+ if(!funds.length)throw Error('فاندای پاسخ موفق داد اما هیچ‌یک از نمادهای فهرست ۵۳‌تایی پیدا نشد');
  const meta=results.map(x=>x.meta||{});
  return {funds,meta,marketOpen:meta.some(x=>x.market_open===true),updatedAt:meta.map(x=>x.updated_at).filter(Boolean).sort().at(-1)||null,stale:meta.some(x=>x.stale===true)};
 }
