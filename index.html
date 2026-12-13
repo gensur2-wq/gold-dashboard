@@ -149,7 +149,7 @@ function windowStats(points,minutes,now){
  const start=now-minutes*60000,inside=points.filter(p=>p[0]>=start&&p[0]<=now&&p[1]!=null);
  if(inside.length<2)return {ready:false,count:inside.length};
  const first=inside[0],last=inside[inside.length-1],covered=first[0]<=start+18000&&last[0]>=now-30000;
- const prices=inside.map(p=>p[1]),delta=(last[2]!=null&&first[2]!=null&&last[2]>=first[2])?(last[2]-first[2]):null;
+ const prices=inside.map(p=>p[1]),volumes=inside.map(p=>p[2]),volumeMonotonic=volumes.every((v,i)=>i===0||v==null||volumes[i-1]==null||v>=volumes[i-1]),delta=(volumeMonotonic&&last[2]!=null&&first[2]!=null&&last[2]>=first[2])?(last[2]-first[2]):null;
  return {ready:covered,count:inside.length,open:first[1],high:Math.max(...prices),low:Math.min(...prices),close:last[1],change:(last[1]/first[1]-1)*100,volume:delta};
 }
 function renderWatch(d){
