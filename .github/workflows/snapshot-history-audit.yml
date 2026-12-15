@@ -1,0 +1,41 @@
+name: Snapshot history audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/snapshot-history-audit.yml'
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read and validate persisted snapshot history
+        env:
+          SNAPSHOT_URL: https://gold-dashboard-lemon.vercel.app/api/snapshot
+        run: |
+          node --input-type=module <<'NODE'
+          const r = await fetch(process.env.SNAPSHOT_URL + '?limit=180&ts=' + Date.now(), {
+            headers: { accept: 'application/json', 'cache-control': 'no-cache' },
+            signal: AbortSignal.timeout(20000)
+          });
+          const d = await r.json().catch(() => null);
+          if (!r.ok || !d?.ok || !d?.storageReady || !Array.isArray(d.history)) {
+            console.error(JSON.stringify({httpStatus:r.status, body:d}));
+            process.exit(1);
+          }
+          const rows = d.history.map(x => Date.parse(x.observedAt)).filter(Number.isFinite).sort((a,b)=>a-b);
+          const gaps = rows.slice(1).map((t,i)=>(t-rows[i])/1000);
+          const newestAge = rows.length ? (Date.now()-rows.at(-1))/1000 : null;
+          const summary = {
+            ok:true, count:d.count, validTimestamps:rows.length, newestAgeSeconds:Math.round(newestAge),
+            minGapSeconds:gaps.length?Math.min(...gaps):null,
+            medianGapSeconds:gaps.length?gaps.sort((a,b)=>a-b)[Math.floor(gaps.length/2)]:null,
+            maxGapSeconds:gaps.length?Math.max(...gaps):null,
+            samplesInLast5m:rows.filter(t=>Date.now()-t<=300000).length,
+            samplesInLast15m:rows.filter(t=>Date.now()-t<=900000).length
+          };
+          console.log(JSON.stringify(summary));
+          if (!rows.length || newestAge > 600) process.exit(1);
+          NODE
