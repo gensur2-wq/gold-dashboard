@@ -1,0 +1,76 @@
+name: Direct TSETMC connectivity probe
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/15 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/tsetmc-direct-probe.yml'
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Probe TSETMC and compare dashboard feed
+        run: |
+          node --input-type=module <<'NODE'
+          const urls = {
+            tsetmc: 'https://cdn.tsetmc.com/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup=&showTraded=false&withBestLimits=true&hEven=0&RefID=0',
+            dashboard: 'https://gold-dashboard-lemon.vercel.app/api/watch?ts=' + Date.now()
+          };
+          async function probe(name, url) {
+            const started = Date.now();
+            try {
+              const response = await fetch(url, {
+                headers: {
+                  'accept': 'application/json, text/plain, */*',
+                  'cache-control': 'no-cache',
+                  'user-agent': 'Mozilla/5.0 GoldDashboardConnectivityProbe/1.0'
+                },
+                signal: AbortSignal.timeout(15000)
+              });
+              const text = await response.text();
+              let data = null;
+              try { data = JSON.parse(text); } catch {}
+              const array = Array.isArray(data) ? data :
+                data && typeof data === 'object'
+                  ? Object.entries(data).find(([, value]) => Array.isArray(value))?.[1]
+                  : null;
+              const result = {
+                source: name,
+                status: response.status,
+                ok: response.ok,
+                elapsedMs: Date.now() - started,
+                contentType: response.headers.get('content-type'),
+                bytes: Buffer.byteLength(text),
+                json: data !== null,
+                topLevelKeys: data && !Array.isArray(data) ? Object.keys(data).slice(0, 20) : null,
+                arrayCount: array?.length ?? null,
+                sampleKeys: array?.[0] && typeof array[0] === 'object' ? Object.keys(array[0]).slice(0, 30) : null,
+                errorPreview: response.ok ? undefined : text.slice(0, 300)
+              };
+              console.log(JSON.stringify(result));
+              if (!response.ok || data === null) throw new Error(name + ' HTTP ' + response.status + ' or invalid JSON');
+              return { data, result };
+            } catch (error) {
+              console.log(JSON.stringify({source:name, failed:true, elapsedMs:Date.now()-started, error:String(error)}));
+              throw error;
+            }
+          }
+          const direct = await probe('TSETMC_DIRECT_FROM_GITHUB', urls.tsetmc);
+          const dashboard = await probe('VERCEL_DASHBOARD_WATCH', urls.dashboard);
+          const dashboardFunds = dashboard.data?.funds;
+          console.log(JSON.stringify({
+            comparison: true,
+            directArrayCount: direct.result.arrayCount,
+            dashboardFundsCount: Array.isArray(dashboardFunds) ? dashboardFunds.length : null,
+            dashboardSource: dashboard.data?.source ?? null,
+            dashboardObservedAt: dashboard.data?.observedAt ?? null
+          }));
+          if (!Array.isArray(dashboardFunds) || dashboardFunds.length !== 53) {
+            throw new Error('Dashboard feed did not return exactly 53 funds');
+          }
+          NODE
