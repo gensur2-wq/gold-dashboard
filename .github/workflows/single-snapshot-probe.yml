@@ -1,0 +1,57 @@
+name: Single snapshot probe
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/single-snapshot-probe.yml'
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: single-snapshot-probe
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Fetch one 53-fund sample and verify persistence
+        env:
+          WATCH_URL: https://gold-dashboard-lemon.vercel.app/api/watch
+          SNAPSHOT_URL: https://gold-dashboard-lemon.vercel.app/api/snapshot
+        run: |
+          node --input-type=module <<'NODE'
+          const started = Date.now();
+          async function request(url, options = {}) {
+            const response = await fetch(url, { ...options, signal: AbortSignal.timeout(30000) });
+            const body = await response.json().catch(() => null);
+            console.log(JSON.stringify({ url, status: response.status, elapsedMs: Date.now() - started, body }));
+            if (!response.ok || !body?.ok) throw new Error('Request failed: HTTP ' + response.status);
+            return body;
+          }
+          const watch = await request(process.env.WATCH_URL + '?probe=' + Date.now(), {
+            headers: { accept: 'application/json', 'cache-control': 'no-cache' }
+          });
+          if (!Array.isArray(watch.funds) || watch.funds.length !== 53 || (watch.missingSymbols || []).length !== 0) {
+            throw new Error('Incomplete universe: funds=' + (watch.funds?.length ?? 'null') +
+              ', missing=' + JSON.stringify(watch.missingSymbols || []));
+          }
+          const saved = await request(process.env.SNAPSHOT_URL, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', accept: 'application/json' },
+            body: JSON.stringify({
+              observedAt: watch.observedAt,
+              source: watch.source || 'TSETMC',
+              funds: watch.funds
+            })
+          });
+          if (!saved.stored) throw new Error('Snapshot endpoint did not confirm storage');
+          console.log(JSON.stringify({
+            result: 'PASS', funds: watch.funds.length, stored: saved.stored,
+            source: watch.source, observedAt: watch.observedAt,
+            totalElapsedMs: Date.now() - started
+          }));
+          NODE
