@@ -26,6 +26,7 @@ jobs:
           node --input-type=module <<'NODE'
           const intervalMs = 20_000;
           // Run nearly the full five-minute schedule interval, leaving a small handoff gap.
+          // This workflow also runs on push so collection can be started immediately.
           const stopAt = Date.now() + 4 * 60 * 1000 + 50_000;
           let stored = 0;
           let failed = 0;
