@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/snapshot-history-audit.yml'
   workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
 
 jobs:
   audit:
