@@ -25,17 +25,21 @@ jobs:
             console.error(JSON.stringify({httpStatus:r.status, body:d}));
             process.exit(1);
           }
+          const now = Date.now();
           const rows = d.history.map(x => Date.parse(x.observedAt)).filter(Number.isFinite).sort((a,b)=>a-b);
-          const gaps = rows.slice(1).map((t,i)=>(t-rows[i])/1000);
-          const newestAge = rows.length ? (Date.now()-rows.at(-1))/1000 : null;
+          const recent = rows.filter(t => now-t <= 900000);
+          const gaps = recent.slice(1).map((t,i)=>(t-recent[i])/1000);
+          const recent5 = recent.filter(t => now-t <= 300000);
+          const newestAge = rows.length ? (now-rows.at(-1))/1000 : null;
+          const maxGap15 = gaps.length ? Math.max(...gaps) : null;
           const summary = {
-            ok:true, count:d.count, validTimestamps:rows.length, newestAgeSeconds:Math.round(newestAge),
-            minGapSeconds:gaps.length?Math.min(...gaps):null,
-            medianGapSeconds:gaps.length?gaps.sort((a,b)=>a-b)[Math.floor(gaps.length/2)]:null,
-            maxGapSeconds:gaps.length?Math.max(...gaps):null,
-            samplesInLast5m:rows.filter(t=>Date.now()-t<=300000).length,
-            samplesInLast15m:rows.filter(t=>Date.now()-t<=900000).length
+            ok:true, retained:d.count, validTimestamps:rows.length,
+            newestAgeSeconds:Math.round(newestAge),
+            samplesInLast5m:recent5.length, samplesInLast15m:recent.length,
+            maxGapLast15mSeconds:maxGap15,
+            window5mReady:recent5.length>=10 && newestAge<=30,
+            window15mReady:recent.length>=30 && newestAge<=30 && maxGap15<=30
           };
           console.log(JSON.stringify(summary));
-          if (!rows.length || newestAge > 600) process.exit(1);
+          if (!rows.length || newestAge>30) process.exit(1);
           NODE
