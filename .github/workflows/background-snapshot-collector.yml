@@ -1,6 +1,10 @@
 name: Background market snapshot collector
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/background-snapshot-collector.yml'
   workflow_dispatch:
   schedule:
     - cron: '*/5 * * * *'
