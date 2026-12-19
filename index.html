@@ -366,7 +366,7 @@ $('#paperExport').addEventListener('click',()=>{
 $('#paperRows').addEventListener('click',e=>{const b=e.target.closest('[data-paper-close]');if(b)paperClose(b.dataset.paperClose)});
 ['paperFee','paperSlip','capital','risk','daily','exposure'].forEach(id=>$('#'+id).addEventListener('input',renderPaper));renderPaper();
 
-['capital','risk','daily','exposure'].forEach(id=>$('#'+id).addEventListener('input',calc));calc();refresh();refreshRank();refreshWatch();setInterval(refresh,30000);setInterval(refreshWatch,2*60*60*1000);
+['capital','risk','daily','exposure'].forEach(id=>$('#'+id).addEventListener('input',calc));calc();refresh();$('#rankStatus').textContent='رتبه‌بندی موقتاً متوقف است؛ منبع TSETMC از سرور داشبورد پاسخ پایدار نمی‌دهد. هیچ سیگنال معاملاتی تولید نمی‌شود.';refreshWatch();setInterval(refresh,30000);setInterval(refreshWatch,2*60*60*1000);
 </script>
 <script>
 (()=>{
