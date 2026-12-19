@@ -72,6 +72,6 @@ export default async function handler(req,res){
   const matchedSymbols=data.funds.map(x=>x.symbol);
   const matched=new Set(matchedSymbols.map(norm));
   const missingSymbols=targets.filter(s=>!matched.has(s));
-  return res.status(200).json({ok:true,source:'TSETMC',observedAt:new Date().toISOString(),intervalSeconds:10,count:data.funds.length,universeSize:targets.length,goldCount:GOLD_TARGETS.size,silverCount:SILVER_TARGETS.size,matchedSymbols,missingSymbols,funds:data.funds,note:'فید مستقیم TSETMC؛ برای استفاده از مسیر جایگزین سمت سرور، FUNDAI_API_KEY را در محیط Production تنظیم کنید.'});
- }catch(e){return res.status(502).json({ok:false,source:'TSETMC',observedAt:new Date().toISOString(),error:e.name==='AbortError'?'مهلت اتصال به TSETMC تمام شد':e.message,note:'هیچ قیمت نمونه‌ای جایگزین داده زنده نشده است.'});}
+  return res.status(200).json({ok:true,source:'TSETMC',fundaiKeyConfigured:Boolean(key),observedAt:new Date().toISOString(),intervalSeconds:10,count:data.funds.length,universeSize:targets.length,goldCount:GOLD_TARGETS.size,silverCount:SILVER_TARGETS.size,matchedSymbols,missingSymbols,funds:data.funds,note:'فید مستقیم TSETMC؛ برای استفاده از مسیر جایگزین سمت سرور، FUNDAI_API_KEY را در محیط Production تنظیم کنید.'});
+ }catch(e){return res.status(502).json({ok:false,source:'TSETMC',fundaiKeyConfigured:Boolean(key),observedAt:new Date().toISOString(),error:e.name==='AbortError'?'مهلت اتصال به TSETMC تمام شد':e.message,note:'هیچ قیمت نمونه‌ای جایگزین داده زنده نشده است.'});}
 }
