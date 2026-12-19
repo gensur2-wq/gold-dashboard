@@ -26,15 +26,17 @@ jobs:
           const base = 'https://gold-dashboard-lemon.vercel.app';
           const report = [];
           async function fetchWithRetry(url, options, attempts = 3) {
-            let lastError;
+            let lastError, lastResponse;
             for (let attempt = 0; attempt < attempts; attempt++) {
               try {
                 const response = await fetch(url, options);
                 if (response.status < 500 && response.status !== 429) return response;
+                lastResponse = response;
                 lastError = new Error('HTTP ' + response.status);
               } catch (error) { lastError = error; }
               if (attempt + 1 < attempts) await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
             }
+            if (lastResponse) return lastResponse;
             throw lastError;
           }
           for (const route of ['/api/watch', '/api/funds', '/api/rank', '/api/market']) {
