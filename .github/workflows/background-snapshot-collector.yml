@@ -7,7 +7,7 @@ on:
       - '.github/workflows/background-snapshot-collector.yml'
   workflow_dispatch:
   schedule:
-    - cron: '2-59/5 * * * *'
+    - cron: '0 8 * * 1-5'
 
 concurrency:
   group: background-market-snapshot-collector
@@ -24,15 +24,9 @@ jobs:
           SNAPSHOT_URL: https://gold-dashboard-lemon.vercel.app/api/snapshot
         run: |
           node --input-type=module <<'NODE'
-          const intervalMs = 20_000;
-          // Run nearly the full five-minute schedule interval, leaving a small handoff gap.
-          // This workflow also runs on push so collection can be started immediately.
-          const stopAt = Date.now() + 4 * 60 * 1000 + 50_000;
-          let stored = 0;
-          let failed = 0;
-
+          // One daily collection only: avoid repeated paid Fundai watch requests.
           async function getJson(url) {
-            const response = await fetch(url + (url.includes('?') ? '&' : '?') + 'ts=' + Date.now(), {
+            const response = await fetch(url, {
               headers: { accept: 'application/json', 'cache-control': 'no-cache' },
               signal: AbortSignal.timeout(15_000)
             });
@@ -40,48 +34,23 @@ jobs:
             if (!response.ok || !data?.ok) throw new Error('HTTP ' + response.status + ': ' + (data?.error || 'invalid response'));
             return data;
           }
-
-          while (Date.now() < stopAt) {
-            const started = Date.now();
-            try {
-              const watch = await getJson(process.env.WATCH_URL);
-              if (!Array.isArray(watch.funds) || watch.funds.length !== 53 || watch.missingSymbols?.length) {
-                throw new Error('Watchlist incomplete: funds=' + (watch.funds?.length ?? 'null') +
-                  ', missing=' + (watch.missingSymbols?.length ?? 'unknown'));
-              }
-              const response = await fetch(process.env.SNAPSHOT_URL, {
-                method: 'POST',
-                headers: { 'content-type': 'application/json', accept: 'application/json' },
-                body: JSON.stringify({
-                  observedAt: watch.observedAt,
-                  source: watch.source || 'TSETMC',
-                  funds: watch.funds
-                }),
-                signal: AbortSignal.timeout(15_000)
-              });
-              const saved = await response.json().catch(() => null);
-              if (!response.ok || !saved?.ok || !saved?.stored) {
-                throw new Error('Snapshot write failed HTTP ' + response.status + ': ' + (saved?.error || 'unknown'));
-              }
-              stored++;
-              console.log(JSON.stringify({
-                ok: true, stored: true, count: watch.funds.length,
-                source: watch.source, observedAt: watch.observedAt,
-                elapsedMs: Date.now() - started, totalStored: stored
-              }));
-            } catch (error) {
-              failed++;
-              console.log(JSON.stringify({ ok: false, error: String(error), elapsedMs: Date.now() - started, failed }));
+          try {
+            const watch = await getJson(process.env.WATCH_URL);
+            if (!Array.isArray(watch.funds) || watch.funds.length !== 53 || watch.missingSymbols?.length) {
+              throw new Error('Watchlist incomplete: funds=' + (watch.funds?.length ?? 'null') +
+                ', missing=' + (watch.missingSymbols?.length ?? 'unknown'));
             }
-            const wait = intervalMs - (Date.now() - started);
-            if (wait > 0) {
-              if (Date.now() + wait < stopAt) {
-                await new Promise(resolve => setTimeout(resolve, wait));
-              } else {
-                break;
-              }
-            }
+            const response = await fetch(process.env.SNAPSHOT_URL, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', accept: 'application/json' },
+              body: JSON.stringify({ observedAt: watch.observedAt, source: watch.source || 'FUNDAI', funds: watch.funds }),
+              signal: AbortSignal.timeout(15_000)
+            });
+            const saved = await response.json().catch(() => null);
+            if (!response.ok || !saved?.ok || !saved?.stored) throw new Error('Snapshot write failed HTTP ' + response.status + ': ' + (saved?.error || 'unknown'));
+            console.log(JSON.stringify({ ok: true, stored: true, count: watch.funds.length, source: watch.source, observedAt: watch.observedAt }));
+          } catch (error) {
+            console.log(JSON.stringify({ ok: false, error: String(error) }));
+            process.exitCode = 1;
           }
-          console.log(JSON.stringify({ finished: true, stored, failed, note: 'Scheduled GitHub runs are best-effort; verify timestamp continuity before enabling signals.' }));
-          if (stored === 0) process.exitCode = 1;
           NODE
