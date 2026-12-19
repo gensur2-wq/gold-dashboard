@@ -27,8 +27,16 @@ function shapeFundai(x){
 }
 async function requestJson(url,headers,timeout=9000){
  const c=new AbortController(),t=setTimeout(()=>c.abort(),timeout);
- try{const r=await fetch(url,{signal:c.signal,headers});const p=await r.json().catch(()=>({}));if(!r.ok)throw Error('HTTP '+r.status+': '+(p.detail||p.error||'خطای منبع'));return p;}
- finally{clearTimeout(t);}
+ try{
+  const r=await fetch(url,{signal:c.signal,headers});
+  const p=await r.json().catch(()=>({}));
+  if(!r.ok){
+   const e=Error('HTTP '+r.status+': '+(p.detail||p.error||'خطای منبع'));
+   e.status=r.status;e.providerPayload=p;e.requestId=r.headers.get('X-Request-Id');
+   throw e;
+  }
+  return p;
+ }finally{clearTimeout(t);}
 }
 async function fundaiFeed(key){
  const symbols=[...GOLD_TARGETS,...SILVER_TARGETS];
@@ -62,8 +70,10 @@ export default async function handler(req,res){
    const data=await fundaiFeed(key);
    return res.status(200).json({ok:true,source:'FUNDAI',sourceUrl:'https://fundai.ir/developers',observedAt:new Date().toISOString(),sourceUpdatedAt:data.updatedAt,marketOpen:data.marketOpen,stale:data.stale,intervalSeconds:2,count:data.funds.length,universeSize:GOLD_TARGETS.size+SILVER_TARGETS.size,goldCount:GOLD_TARGETS.size,silverCount:SILVER_TARGETS.size,matchedSymbols:data.funds.map(x=>x.symbol),missingSymbols:[...GOLD_TARGETS,...SILVER_TARGETS].filter(s=>!data.funds.some(x=>norm(x.symbol)===s)),funds:data.funds,note:'داده از API فاندای دریافت شده است. واحد قیمت‌ها تومان و واحدهای ورودی API ریال است؛ timestamp منبع باید کنترل شود.'});
   }catch(e){
-   // Do not silently hide a provider/key/credit failure behind a different feed.
-   return res.status(502).json({ok:false,source:'FUNDAI',observedAt:new Date().toISOString(),error:e.name==='AbortError'?'مهلت اتصال به فاندای تمام شد':e.message,note:'کلید فاندای تنظیم شده اما دریافت ناموفق بود؛ برای جلوگیری از مخلوط شدن منابع، fallback خودکار انجام نشد.'});
+   // Preserve Fundai's no-credit diagnostics without exposing the API key.
+   const p=e.providerPayload||{};
+   const status=e.status===402?402:502;
+   return res.status(status).json({ok:false,source:'FUNDAI',observedAt:new Date().toISOString(),error:e.name==='AbortError'?'مهلت اتصال به فاندای تمام شد':e.message,providerCode:p.detail||p.error||null,credits:p.credits??p.data?.credits??null,needed:p.needed??p.data?.needed??null,buyUrl:p.buy_url??p.data?.buy_url??null,requestId:e.requestId||null,note:'خطای منبع ثبت شد؛ هیچ fallback یا قیمت ساختگی استفاده نشده است.'});
   }
  }
  try{
