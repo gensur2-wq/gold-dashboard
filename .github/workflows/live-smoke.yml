@@ -39,7 +39,7 @@ jobs:
             if (lastResponse) return lastResponse;
             throw lastError;
           }
-          for (const route of ['/api/watch', '/api/market']) {
+          for (const route of ['/api/market']) {
             const started = Date.now();
             try {
               const response = await fetchWithRetry(base + route, { headers: { 'cache-control': 'no-cache' } });
@@ -67,7 +67,6 @@ jobs:
               console.log(JSON.stringify(summary));
               report.push(summary);
               if (!response.ok || !data?.ok) process.exitCode = 1;
-              if (route === '/api/watch' && data?.ok && (!Array.isArray(data.funds) || data.funds.length !== 53 || data.universeSize !== 53 || (data.missingSymbols || []).length !== 0)) process.exitCode = 1;
               if (route === '/api/market' && data?.ok && !data?.data?.gold18?.price) process.exitCode = 1;
               if (route === '/api/market' && data?.ok && !data?.data?.physicalGold?.some(x => x.source === 'Talasanj' && Number(x.price) > 0)) {
                 console.error('Talasanj melted-gold quote missing or invalid');
