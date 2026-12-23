@@ -9,7 +9,9 @@ function normalizeRow(x){
  const symbol=x.l18||x.symbol||x.name||'';
  const bestBid=num(x.pd1),bestAsk=num(x.po1),bidVolume=num(x.qd1),askVolume=num(x.qo1);
  const spread=bestBid&&bestAsk&&bestAsk>=bestBid?((bestAsk-bestBid)/((bestAsk+bestBid)/2))*100:null;
- const bidDepth=Array.from({length:5},(_,i)=>num(x['qd'+(i+1)])||0).reduce((a,b)=>a+b,0);\n const askDepth=Array.from({length:5},(_,i)=>num(x['qo'+(i+1)])||0).reduce((a,b)=>a+b,0);\n const depth=bidDepth+askDepth;
+ const bidDepth=Array.from({length:5},(_,i)=>num(x['qd'+(i+1)])||0).reduce((a,b)=>a+b,0);
+ const askDepth=Array.from({length:5},(_,i)=>num(x['qo'+(i+1)])||0).reduce((a,b)=>a+b,0);
+ const depth=bidDepth+askDepth;
  const orderBook=Array.from({length:5},(_,i)=>({
   level:i+1,bidPriceToman:toman(x['pd'+(i+1)]),bidVolume:num(x['qd'+(i+1)]),
   bidOrders:num(x['zd'+(i+1)]),askPriceToman:toman(x['po'+(i+1)]),
