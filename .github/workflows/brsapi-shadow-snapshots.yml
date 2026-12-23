@@ -1,0 +1,44 @@
+name: BrsApi shadow market snapshots
+
+on:
+  # Iran market session (UTC+03:30): 09:15, 10:45 and 12:15, Sunday–Thursday.
+  schedule:
+    - cron: '45 5 * * 0-4'
+    - cron: '15 7 * * 0-4'
+    - cron: '45 8 * * 0-4'
+  workflow_dispatch:
+
+concurrency:
+  group: brsapi-shadow-snapshots
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Fetch BrsApi shadow feed and verify Redis persistence
+        env:
+          WATCH_URL: https://gold-dashboard-lemon.vercel.app/api/brsapi-watch-preview
+        run: |
+          node --input-type=module <<'NODE'
+          const response = await fetch(process.env.WATCH_URL + '?ts=' + Date.now(), {
+            headers: { accept: 'application/json', 'cache-control': 'no-cache' },
+            signal: AbortSignal.timeout(25000)
+          });
+          const data = await response.json().catch(() => null);
+          const summary = {
+            httpStatus: response.status,
+            ok: data?.ok === true,
+            source: data?.source ?? null,
+            observedAt: data?.observedAt ?? null,
+            matchedCount: data?.matchedCount ?? null,
+            storageReady: data?.storage?.storageReady ?? false,
+            stored: data?.storage?.stored ?? false,
+            error: data?.error ?? data?.storage?.storageError ?? null
+          };
+          console.log(JSON.stringify(summary));
+          if (!response.ok || !summary.ok || !summary.storageReady || !summary.stored) {
+            process.exit(1);
+          }
+          NODE
