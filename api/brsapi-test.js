@@ -24,7 +24,7 @@ function normalizeRow(x){
   cumulativeVolume:num(x.tvol),valueToman:toman(x.tval),
   bestBidToman:toman(bestBid),bidVolume,bestAskToman:toman(bestAsk),askVolume,
   spreadPercent:spread===null?null:Number(spread.toFixed(4)),
-  orderImbalance:depth?Number(((bidVolume-askVolume)/depth*100).toFixed(2)):null,
+  bidDepth,askDepth,orderImbalance:depth?Number(((bidDepth-askDepth)/depth*100).toFixed(2)):null,
   orderBook,lastTradeTime:x.time||null
  };
 }
