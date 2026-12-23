@@ -9,16 +9,16 @@ function normalizeRow(x){
  const symbol=x.l18||x.symbol||x.name||'';
  const bestBid=num(x.pd1),bestAsk=num(x.po1),bidVolume=num(x.qd1),askVolume=num(x.qo1);
  const spread=bestBid&&bestAsk&&bestAsk>=bestBid?((bestAsk-bestBid)/((bestAsk+bestBid)/2))*100:null;
- const depth=(bidVolume||0)+(askVolume||0);
+ const bidDepth=Array.from({length:5},(_,i)=>num(x['qd'+(i+1)])||0).reduce((a,b)=>a+b,0);\n const askDepth=Array.from({length:5},(_,i)=>num(x['qo'+(i+1)])||0).reduce((a,b)=>a+b,0);\n const depth=bidDepth+askDepth;
  const orderBook=Array.from({length:5},(_,i)=>({
   level:i+1,bidPriceToman:toman(x['pd'+(i+1)]),bidVolume:num(x['qd'+(i+1)]),
   bidOrders:num(x['zd'+(i+1)]),askPriceToman:toman(x['po'+(i+1)]),
   askVolume:num(x['qo'+(i+1)]),askOrders:num(x['zo'+(i+1)])
  }));
  return {
-  symbol,assetClass:SILVER.has(symbol)?'نقره':'طلا',isin:x.isin||null,
+  symbol,assetClass:SILVER.has(norm(symbol))?'نقره':'طلا',isin:x.isin||null,
   priceToman:toman(x.pl),closePriceToman:toman(x.pc),prevCloseToman:toman(x.py),
-  priceChangePercent:num(x.plp)===null?(Number.isFinite(Number(x.plp))?Number(x.plp):null):Number(x.plp),
+  priceChangePercent:x.plp==null||x.plp===''?null:(Number.isFinite(Number(x.plp))?Number(x.plp):null),
   cumulativeVolume:num(x.tvol),valueToman:toman(x.tval),
   bestBidToman:toman(bestBid),bidVolume,bestAskToman:toman(bestAsk),askVolume,
   spreadPercent:spread===null?null:Number(spread.toFixed(4)),
