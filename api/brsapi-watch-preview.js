@@ -33,12 +33,18 @@ function normalizeRow(x){
 }
 const HISTORY_KEY='gold-dashboard:brsapi-shadow:snapshots:v1';
 const HISTORY_MAX=180;
-function redisConfig(){const url=process.env.KV_REST_API_URL||process.env.UPSTASH_REDIS_REST_URL;const token=process.env.KV_REST_API_TOKEN||process.env.UPSTASH_REDIS_REST_TOKEN;return url&&token?{url:url.replace(/\\/$/,''),token}:null;}
+function redisConfig(){const url=process.env.KV_REST_API_URL||process.env.UPSTASH_REDIS_REST_URL;const token=process.env.KV_REST_API_TOKEN||process.env.UPSTASH_REDIS_REST_TOKEN;return url&&token?{url:url.replace(/\/$/,''),token}:null;}
 async function redisCommand(cfg,commands){const r=await fetch(cfg.url+'/pipeline',{method:'POST',headers:{Authorization:'Bearer '+cfg.token,'Content-Type':'application/json'},body:JSON.stringify(commands)});if(!r.ok)throw new Error('KV HTTP '+r.status);const out=await r.json();const bad=Array.isArray(out)&&out.find(x=>x.error);if(bad)throw new Error(bad.error);return out;}
 export default async function handler(req,res){
  res.setHeader('Content-Type','application/json; charset=utf-8');
  res.setHeader('Cache-Control','no-store, max-age=0');
  if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({ok:false,error:'Method not allowed'});}
+ const cfg=redisConfig();
+ if(req.query?.history==='1'){
+  if(!cfg)return res.status(503).json({ok:false,storageReady:false,error:'اتصال Redis تنظیم نشده است.'});
+  try{const limit=Math.max(1,Math.min(HISTORY_MAX,Number.parseInt(req.query?.limit||'60',10)||60));const out=await redisCommand(cfg,[['LRANGE',HISTORY_KEY,0,limit-1]]);const history=(out?.[0]?.result||[]).map(x=>{try{return JSON.parse(x)}catch(_){return null}}).filter(Boolean);return res.status(200).json({ok:true,storageReady:true,count:history.length,history});}
+  catch(e){return res.status(502).json({ok:false,storageReady:true,error:e.message});}
+ }
  const key=process.env.BRSAPI_API_KEY;
  if(!key)return res.status(503).json({ok:false,source:'BRSAPI',error:'BRSAPI_API_KEY در محیط Production پیدا نشد.'});
  const c=new AbortController(),timer=setTimeout(()=>c.abort(),12000);
