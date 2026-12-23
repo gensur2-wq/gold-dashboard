@@ -4,26 +4,29 @@ const TARGETS=['عیار','رزترنج','تابش','طلا','کهربا','مث�
 const SILVER=new Set(['نقران','نقرابی','سیمین','سیلور','نقرین','نقرسا','یاس','نقراط','نقرفام','پلاتا','سیگلو','سیلوا','نقرآمد','آرژان','نقراتی','نقرا','سیان']);
 const norm=s=>String(s||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\\s‌_-]/g,'').trim();
 const num=v=>{const n=Number(v);return Number.isFinite(n)&&n>0?n:null;};
-const toman=v=>{const n=num(v);return n===null?null:Math.round(n/10);};
+const toman=v=>{const n=num(v);return n===null?null:n/10;};
+const median=a=>{const x=a.filter(Number.isFinite).sort((p,q)=>p-q);if(!x.length)return null;const m=Math.floor(x.length/2);return x.length%2?x[m]:(x[m-1]+x[m])/2;};
 function normalizeRow(x){
  const symbol=x.l18||x.symbol||x.name||'';
- const bestBid=num(x.pd1),bestAsk=num(x.po1),bidVolume=num(x.qd1),askVolume=num(x.qo1);
+ const rawBid=num(x.pd1),rawAsk=num(x.po1),bestBid=rawBid,bestAsk=rawAsk;
+ const bidVolume=num(x.qd1),askVolume=num(x.qo1);
  const spread=bestBid&&bestAsk&&bestAsk>=bestBid?((bestAsk-bestBid)/((bestAsk+bestBid)/2))*100:null;
  const bidDepth=Array.from({length:5},(_,i)=>num(x['qd'+(i+1)])||0).reduce((a,b)=>a+b,0);
  const askDepth=Array.from({length:5},(_,i)=>num(x['qo'+(i+1)])||0).reduce((a,b)=>a+b,0);
- const depth=bidDepth+askDepth;
+ const depth=bidDepth+askDepth,volume=num(x.tvol),rawValue=num(x.tval),rawLast=num(x.pl);
  const orderBook=Array.from({length:5},(_,i)=>({
-  level:i+1,bidPriceToman:toman(x['pd'+(i+1)]),bidVolume:num(x['qd'+(i+1)]),
-  bidOrders:num(x['zd'+(i+1)]),askPriceToman:toman(x['po'+(i+1)]),
+  level:i+1,bidPriceToman:toman(x['pd'+(i+1)]),bidPriceRial:num(x['pd'+(i+1)]),bidVolume:num(x['qd'+(i+1)]),
+  bidOrders:num(x['zd'+(i+1)]),askPriceToman:toman(x['po'+(i+1)]),askPriceRial:num(x['po'+(i+1)]),
   askVolume:num(x['qo'+(i+1)]),askOrders:num(x['zo'+(i+1)])
  }));
  return {
   symbol,assetClass:SILVER.has(norm(symbol))?'نقره':'طلا',isin:x.isin||null,
-  priceToman:toman(x.pl),closePriceToman:toman(x.pc),prevCloseToman:toman(x.py),
+  priceToman:toman(rawLast),priceRial:rawLast,closePriceToman:toman(x.pc),prevCloseToman:toman(x.py),
   priceChangePercent:x.plp==null||x.plp===''?null:(Number.isFinite(Number(x.plp))?Number(x.plp):null),
-  cumulativeVolume:num(x.tvol),valueToman:toman(x.tval),
-  bestBidToman:toman(bestBid),bidVolume,bestAskToman:toman(bestAsk),askVolume,
-  spreadPercent:spread===null?null:Number(spread.toFixed(4)),
+  cumulativeVolume:volume,valueToman:toman(rawValue),valueRial:rawValue,
+  averageTradePriceToman:volume&&rawValue?Number((rawValue/volume/10).toFixed(3)):null,
+  bestBidToman:toman(rawBid),bestBidRial:rawBid,bidVolume,bestAskToman:toman(rawAsk),bestAskRial:rawAsk,askVolume,
+  spreadPercent:spread===null?null:Number(spread.toFixed(5)),
   bidDepth,askDepth,orderImbalance:depth?Number(((bidDepth-askDepth)/depth*100).toFixed(2)):null,
   orderBook,lastTradeTime:x.time||null
  };
@@ -47,14 +50,22 @@ export default async function handler(req,res){
   const funds=matchedRows.map(normalizeRow);
   const focus=matchedRows.find(x=>norm(x.l18||x.symbol||x.name)===norm('عیار'))||matchedRows[0];
   const sample=focus?normalizeRow(focus):null;
-  const validPriceCount=funds.filter(x=>x.priceToman!==null).length;
-  const validBookCount=funds.filter(x=>x.bestBidToman!==null&&x.bestAskToman!==null).length;
-  const validValueCount=funds.filter(x=>x.valueToman!==null).length;
+  const validPriceCount=funds.filter(x=>x.priceRial!==null).length;
+  const validBookCount=funds.filter(x=>x.bestBidRial!==null&&x.bestAskRial!==null).length;
+  const validValueCount=funds.filter(x=>x.valueRial!==null).length;
+  const validSpreadCount=funds.filter(x=>x.spreadPercent!==null).length;
+  const missingBidCount=funds.filter(x=>x.bestBidRial===null).length;
+  const missingAskCount=funds.filter(x=>x.bestAskRial===null).length;
+  const crossedBookCount=funds.filter(x=>x.bestBidRial!==null&&x.bestAskRial!==null&&x.bestBidRial>x.bestAskRial).length;
+  const depths=funds.map(x=>x.bidDepth+x.askDepth).filter(x=>x>0);
+  const medianDepth=median(depths);
+  const depthOutliers=funds.filter(x=>medianDepth>0&&(x.bidDepth+x.askDepth)>medianDepth*10).map(x=>({symbol:x.symbol,totalDepth:x.bidDepth+x.askDepth,medianMultiple:Number(((x.bidDepth+x.askDepth)/medianDepth).toFixed(1))}));
+  const turnoverChecks=funds.filter(x=>x.averageTradePriceToman!==null&&x.priceToman!==null).map(x=>({symbol:x.symbol,averageTradePriceToman:x.averageTradePriceToman,lastPriceToman:x.priceToman,averageToLastRatio:Number((x.averageTradePriceToman/x.priceToman).toFixed(3))}));
   return res.status(200).json({
    ok:true,source:'BRSAPI',observedAt:new Date().toISOString(),marketType:1,totalRows:rows.length,
    matchedCount:funds.length,matchedSymbols:funds.map(x=>x.symbol),
-   unitRules:{prices:'ریال خام ÷ ۱۰ = تومان',value:'ریال خام ÷ ۱۰ = تومان',volume:'بدون تبدیل',orderCount:'بدون تبدیل'},
-   quality:{validPriceCount,validValueCount,validBookCount,bookCoveragePercent:funds.length?Number((validBookCount/funds.length*100).toFixed(1)):0},
+   unitRules:{prices:'ریال خام ÷ ۱۰ = تومان؛ قیمت تومانی با اعشار حفظ شده',value:'ریال خام ÷ ۱۰ = تومان',volume:'بدون تبدیل',orderCount:'بدون تبدیل'},
+   quality:{validPriceCount,validValueCount,validBookCount,bookCoveragePercent:funds.length?Number((validBookCount/funds.length*100).toFixed(1)):0,validSpreadCount,missingBidCount,missingAskCount,crossedBookCount,medianFiveLevelDepth:medianDepth,depthOutliersOver10xMedian:depthOutliers,turnoverPriceChecks:turnoverChecks},
    normalizedSample:sample,preview:funds
   });
  }catch(e){return res.status(502).json({ok:false,source:'BRSAPI',error:e.name==='AbortError'?'مهلت اتصال به BrsApi تمام شد':e.message})}
