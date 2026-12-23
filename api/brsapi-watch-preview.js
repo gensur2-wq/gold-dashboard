@@ -31,7 +31,7 @@ function normalizeRow(x){
   orderBook,lastTradeTime:x.time||null
  };
 }
-const HISTORY_KEY='gold-dashboard:brsapi-shadow:snapshots:v1';
+const HISTORY_KEY='gold-dashboard:brsapi-shadow:snapshots:v2';
 const HISTORY_MAX=180;
 function redisConfig(){const url=process.env.KV_REST_API_URL||process.env.UPSTASH_REDIS_REST_URL;const token=process.env.KV_REST_API_TOKEN||process.env.UPSTASH_REDIS_REST_TOKEN;return url&&token?{url:url.replace(/\/$/,''),token}:null;}
 async function redisCommand(cfg,commands){const r=await fetch(cfg.url+'/pipeline',{method:'POST',headers:{Authorization:'Bearer '+cfg.token,'Content-Type':'application/json'},body:JSON.stringify(commands)});if(!r.ok)throw new Error('KV HTTP '+r.status);const out=await r.json();const bad=Array.isArray(out)&&out.find(x=>x.error);if(bad)throw new Error(bad.error);return out;}
@@ -72,10 +72,27 @@ export default async function handler(req,res){
   const depthOutliers=funds.filter(x=>medianDepth>0&&(x.bidDepth+x.askDepth)>medianDepth*10).map(x=>({symbol:x.symbol,totalDepth:x.bidDepth+x.askDepth,medianMultiple:Number(((x.bidDepth+x.askDepth)/medianDepth).toFixed(1))}));
   const turnoverChecks=funds.filter(x=>x.averageTradePriceToman!==null&&x.priceToman!==null).map(x=>({symbol:x.symbol,averageTradePriceToman:x.averageTradePriceToman,lastPriceToman:x.priceToman,averageToLastRatio:Number((x.averageTradePriceToman/x.priceToman).toFixed(3))}));
   const observedAt=new Date().toISOString();
-  let storage={storageReady:!!cfg,stored:false};
-  if(cfg){
-   const snapshot={observedAt,source:'BRSAPI',funds:funds.map(x=>({symbol:x.symbol,assetClass:x.assetClass,priceToman:x.priceToman,cumulativeVolume:x.cumulativeVolume,valueToman:x.valueToman,averageTradePriceToman:x.averageTradePriceToman,bestBidToman:x.bestBidToman,bestAskToman:x.bestAskToman,bidVolume:x.bidVolume,askVolume:x.askVolume,bidDepth:x.bidDepth,askDepth:x.askDepth,spreadPercent:x.spreadPercent,orderImbalance:x.orderImbalance}))};
-   try{await redisCommand(cfg,[['LPUSH',HISTORY_KEY,JSON.stringify(snapshot)],['LTRIM',HISTORY_KEY,0,HISTORY_MAX-1],['EXPIRE',HISTORY_KEY,604800]]);storage.stored=true;}catch(e){storage.storageError=e.message;}
+  const capture=req.query?.capture==='1';
+  let storage={storageReady:!!cfg,stored:false,captureRequested:capture};
+  if(cfg&&capture){
+   try{
+    const previousRaw=await redisCommand(cfg,[['LRANGE',HISTORY_KEY,0,HISTORY_MAX-1]]);
+    const previous=(previousRaw?.[0]?.result||[]).map(v=>{try{return JSON.parse(v)}catch(_){return null}}).filter(Boolean);
+    const tehranDate=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(d));
+    const sameDay=previous.find(s=>tehranDate(s.observedAt)===tehranDate(observedAt));
+    const priorBySymbol=new Map((sameDay?.funds||[]).map(x=>[norm(x.symbol),x]));
+    const snapshot={observedAt,source:'BRSAPI',funds:funds.map(x=>{
+     const prior=priorBySymbol.get(norm(x.symbol));
+     const reset=!!prior&&((x.cumulativeVolume??0)<(prior.cumulativeVolume??0)||(x.valueToman??0)<(prior.valueToman??0));
+     const minutes=prior?Math.max(0,(new Date(observedAt)-new Date(sameDay.observedAt))/60000):null;
+     const deltaVolume=prior&&!reset&&x.cumulativeVolume!==null&&prior.cumulativeVolume!==null?x.cumulativeVolume-prior.cumulativeVolume:null;
+     const deltaValueToman=prior&&!reset&&x.valueToman!==null&&prior.valueToman!==null?x.valueToman-prior.valueToman:null;
+     const priceChangeSincePreviousPercent=prior&&prior.priceToman>0&&x.priceToman!==null?Number(((x.priceToman/prior.priceToman-1)*100).toFixed(4)):null;
+     return {symbol:x.symbol,assetClass:x.assetClass,priceToman:x.priceToman,cumulativeVolume:x.cumulativeVolume,valueToman:x.valueToman,averageTradePriceToman:x.averageTradePriceToman,bestBidToman:x.bestBidToman,bestAskToman:x.bestAskToman,bidVolume:x.bidVolume,askVolume:x.askVolume,bidDepth:x.bidDepth,askDepth:x.askDepth,spreadPercent:x.spreadPercent,orderImbalance:x.orderImbalance,lastTradeTime:x.lastTradeTime,depthOutlier:medianDepth>0&&(x.bidDepth+x.askDepth)>medianDepth*10,deltaVolume,deltaValueToman,priceChangeSincePreviousPercent,minutesSincePrevious:minutes,counterReset:reset};
+    })};
+    await redisCommand(cfg,[['LPUSH',HISTORY_KEY,JSON.stringify(snapshot)],['LTRIM',HISTORY_KEY,0,HISTORY_MAX-1],['EXPIRE',HISTORY_KEY,1209600]]);
+    storage.stored=true;
+   }catch(e){storage.storageError=e.message;}
   }
   return res.status(200).json({
    ok:true,source:'BRSAPI',observedAt,marketType:1,totalRows:rows.length,
