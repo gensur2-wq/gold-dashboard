@@ -22,7 +22,7 @@ jobs:
           WATCH_URL: https://gold-dashboard-lemon.vercel.app/api/brsapi-watch-preview
         run: |
           node --input-type=module <<'NODE'
-          const response = await fetch(process.env.WATCH_URL + '?ts=' + Date.now(), {
+          const response = await fetch(process.env.WATCH_URL + '?capture=1&ts=' + Date.now(), {
             headers: { accept: 'application/json', 'cache-control': 'no-cache' },
             signal: AbortSignal.timeout(25000)
           });
