@@ -72,7 +72,7 @@ export default async function handler(req,res){
   const depthOutliers=funds.filter(x=>medianDepth>0&&(x.bidDepth+x.askDepth)>medianDepth*10).map(x=>({symbol:x.symbol,totalDepth:x.bidDepth+x.askDepth,medianMultiple:Number(((x.bidDepth+x.askDepth)/medianDepth).toFixed(1))}));
   const turnoverChecks=funds.filter(x=>x.averageTradePriceToman!==null&&x.priceToman!==null).map(x=>({symbol:x.symbol,averageTradePriceToman:x.averageTradePriceToman,lastPriceToman:x.priceToman,averageToLastRatio:Number((x.averageTradePriceToman/x.priceToman).toFixed(3))}));
   const observedAt=new Date().toISOString();
-  const cfg=redisConfig();let storage={storageReady:!!cfg,stored:false};
+  let storage={storageReady:!!cfg,stored:false};
   if(cfg){
    const snapshot={observedAt,source:'BRSAPI',funds:funds.map(x=>({symbol:x.symbol,assetClass:x.assetClass,priceToman:x.priceToman,cumulativeVolume:x.cumulativeVolume,valueToman:x.valueToman,averageTradePriceToman:x.averageTradePriceToman,bestBidToman:x.bestBidToman,bestAskToman:x.bestAskToman,bidVolume:x.bidVolume,askVolume:x.askVolume,bidDepth:x.bidDepth,askDepth:x.askDepth,spreadPercent:x.spreadPercent,orderImbalance:x.orderImbalance}))};
    try{await redisCommand(cfg,[['LPUSH',HISTORY_KEY,JSON.stringify(snapshot)],['LTRIM',HISTORY_KEY,0,HISTORY_MAX-1],['EXPIRE',HISTORY_KEY,604800]]);storage.stored=true;}catch(e){storage.storageError=e.message;}
